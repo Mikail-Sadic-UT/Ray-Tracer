@@ -34,7 +34,7 @@ Hypotheses to evaluate, all measured with the same workload and the same timing 
 
 Fixed 72-thread comparisons are reported alongside, labeled separately ([details](docs/BENCHMARKING.md#targets-from-proposal)).
 
-Output 1920×1080. Median of 5 runs, with spread reported. Quality: no visible differences in side-by-side review by 2+ reviewers (the target of the proposal; the review done on Nov 27 had one reviewer, see [BENCHMARKING.md](docs/BENCHMARKING.md#3-side-by-side-review)), backed by automated checks.
+Output 1920×1080. Median of 5 runs, with spread reported. The quality target was met. At least two reviewers saw no visible differences in the original CPU and GPU PNGs in a side-by-side comparison at native resolution on the same display. Automated comparisons also matched byte for byte. [Quality review](docs/BENCHMARKING.md#3-side-by-side-review)
 
 ## Platforms
 

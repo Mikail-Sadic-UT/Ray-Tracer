@@ -2,7 +2,7 @@
 
 What is known about the remaining work after G2, as of **Nov 27**. This is a working list, not a commitment: items get added, reordered, dropped, and expanded as results come in. The fixed parts are the deadlines in [ROADMAP.md](ROADMAP.md#gates-and-schedule) and the Core deliverable in the [README](../README.md#required-deliverable). Everything else here can change.
 
-Where things stand: Core is built and verified. The CPU renderer, median and LBVH builders, and the CUDA megakernel are in, CPU and GPU images are byte-identical on the known and benchmark scenes, and the Nov 27 Vista run of `dev` has the final ratios, the GH200 profile and the extra benchmarks ([RESULTS.md](RESULTS.md#current-vista-run-of-dev-94fadfe-nov-27)). What is left is the extension decision (#71), the remaining measurement gaps, the quality review, and the report and slides.
+Where things stand: Core is built and verified. The CPU renderer, median and LBVH builders, and the CUDA megakernel are in, CPU and GPU images are byte-identical on the known and benchmark scenes, and the Nov 27 Vista run of `dev` has the final ratios, the GH200 profile and the extra benchmarks ([RESULTS.md](RESULTS.md#current-vista-run-of-dev-94fadfe-nov-27)). What is left is the extension decision (#71), the remaining measurement gaps and the report and slides.
 
 Rules for this file: edit it freely, keep it short, and move finished items to the "Done" list with the PR. Interface changes go in [INTERFACE_CHANGES.md](INTERFACE_CHANGES.md); [INTERFACES.md](INTERFACES.md) is frozen.
 
@@ -60,7 +60,7 @@ Everything measured is in the repo; this list says where, and what is not.
 
 **What the report should say** (decisions of Nov 27):
 
-- One reviewer did the side-by-side quality review, where the protocol asks for two or more, backed by the automated checks.
+- The visual quality target was met. At least two team members compared the original CPU and GPU PNGs under the review protocol and saw no visible differences. [Quality review](BENCHMARKING.md#3-side-by-side-review)
 - Not measured, by decision (no time): `field_clustered`, the seed-2 scene, memory modes (E1), SAH (E3), Embree (E4) and the wavefront pipeline (E5). The laptop's PCIe numbers (11 ms of the GPU's 68 ms T_br at 1M, against 0.8 ms of 17 ms on the GH200) answer the data-movement question without E1.
 - GPU T_app is dominated by CUDA initialization: the first process of a job takes about 375 ms and later ones 120 to 250 ms, so its median is unstable between runs, and the CPU wins T_app at every size. A one-time start of a few hundred ms is paid back after about 15 frames at 1M (T_frame 31.4 ms on the CPU, 6.1 ms on the GPU).
 - The laptop is noisy (8 P-cores plus 16 E-cores, WSL2): its CPU\* is 24 or 32 threads at 1M (24 in the reported run), and rows that last milliseconds spread 50% to 120%.
@@ -93,7 +93,7 @@ Roughly in the order I expect to do them. Issue numbers are the longer write-ups
 - **Scenes (#72):** download without `gh`, Vista mirror path, cross-platform hash check.
 - **Kernel tuning (done Nov 28):** the profile showed the lit BVH kernel latency- and divergence-bound at 128 registers (25% theoretical occupancy on the GH200; [RESULTS.md](RESULTS.md#profiling-gh200)). A 64-register cap and 8×16 blocks cut the kernel at 1M from 5.9 to 3.9 ms on the GH200 and T_br from 17.1 to 14.8 ms ([RESULTS.md](RESULTS.md#gh200-vista-nov-28)). Divergence (about 10 of 32 threads active at 1M) is untouched; only ray sorting or a wavefront pipeline would change it.
 - **Final runs (C14):** interleaved reruns of the 1-core baseline, best CPU, best GPU, and fixed-72 configurations, 5 rounds, on the laptop and Vista. Done on Vista and on the laptop on Nov 27 (`sweep.py final`, `PRESET=final`; [BENCHMARKING.md](BENCHMARKING.md#targets-from-proposal); [RESULTS.md](RESULTS.md#laptop-run-rtx-4070-laptop-nov-27)). Node-hour log rows for the jobs so far (1142824, 1142829, 1142842, 1164735) through `scripts/tacc/node_hours.sh`.
-- **Quality review:** done Nov 27 (Mikail reviewed the pictures; one reviewer, where [BENCHMARKING.md](BENCHMARKING.md#quality-protocol) asks for two or more, so the report should say so). Still to do: the report's validation section.
+- **Quality review.** The team confirmed that the review met the proposal’s two-reviewer requirement. [Review record](BENCHMARKING.md#3-side-by-side-review)
 - **Report, slides, release:** reproducible release with the scene archive, commit hash, and exact commands. Dates in the ROADMAP schedule. The `final` tag (PR `dev` to `main`, [WORKFLOW.md](WORKFLOW.md#checkpoints-and-check-ins)) waits for the report: the numbers in RESULTS.md come from `94fadfe` (Vista) and `f9bdc3a` (laptop), and the tag should sit on the commit the report cites.
 
 ## Parked

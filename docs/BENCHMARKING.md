@@ -351,7 +351,7 @@ Designed during review and **not required now**. Add these if a visibly wrong im
 
 At least 2 reviewers, native resolution, same display, per the proposal. Focus on edges and shadow boundaries. Record who reviewed what.
 
-**Done (Nov 27):** Mikail reviewed the pictures. That is one reviewer, not the two or more the proposal asks for, so the report's validation section says one reviewer, backed by the automated checks (byte-identical CPU and GPU images on every benchmark and extra scene, `rt_compare`, the goldens and the oracle).
+**Result.** Mikail reviewed the images on Nov 27. The team confirmed that at least two members compared the original CPU and GPU PNGs side by side at native resolution on the same display and saw no visible differences. CPU and GPU images also matched byte for byte on the verified benchmark and extra scenes. The automated checks include `rt_compare`, the goldens and the oracle.
 
 ### 4. Approximate modes
 
