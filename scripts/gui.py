@@ -849,8 +849,12 @@ class App(tk.Tk):
         self.v["status"].set("Rendering…")
         self.render_btn["state"] = self.video_btn["state"] = tk.DISABLED
         self.stop_btn["state"] = tk.NORMAL
+        # With one thread per logical CPU (the default), libgomp's spin-waiting at barriers makes
+        # LBVH builds several times slower on a shared desktop: a preempted thread stalls the rest.
+        env = dict(os.environ)
+        env.setdefault("OMP_WAIT_POLICY", "passive")
         self.proc = subprocess.Popen(cmd, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                     text=True, bufsize=1, start_new_session=True)
+                                     text=True, bufsize=1, start_new_session=True, env=env)
 
         def reader(proc):
             for line in proc.stdout:
