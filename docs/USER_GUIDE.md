@@ -104,7 +104,9 @@ python3 scripts/gui.py
 - **Scene** lists every scene JSON under `scenes/` (`…` browses for another). Picking one fills in its resolution, field of view, position and look-at; **Reset** restores them. **Binary** picks the build directory; `cuda` appears under Backend when that build has CUDA.
 - **Render** runs `rt_render` with the fields as `--width`, `--height`, `--cam-vfov`, `--cam-pos`, `--cam-look` and the renderer options, shows the image, and saves it as `out/gui/<scene>.png`. The log under the image shows the exact command and output.
 - **Video** renders an orbit, or a walk along a camera path JSON (files with `waypoints`), through `scripts/make_video.sh`, so it needs `ffmpeg`. The video and its frames go to `out/gui/`; a slider under the image steps through the frames. A camera path sets the camera itself, so the position, look-at and FOV fields are not used for it.
-- **Last run** shows T_app (or the T_frame median for a video) and the per-stage times from the last successful run.
+- **Last run** shows **T_br** (build and render) first, with **T_app** (cold application time) beneath it. Both are single-pass measurements through the first image in host memory. Videos also show the **T_frame** median across the prepared frames. Orange marks T_app and the stages that run once, such as loading, CUDA initialization and scene preparation. An asterisk in CUDA results marks a stage also measured on CPU runs.
+
+On X11 and WSLg, the GUI adjusts its text, controls, and window size when you move it between monitors. Set `RT_GUI_SCALE=1.5 python3 scripts/gui.py` to use a fixed scale.
 
 On X11 the window draws its own dark title bar, because WSLg's title bar is always light: drag it to move, double-click to maximize, and drag the right or bottom edge to resize. `RT_GUI_NATIVE_TITLEBAR=1 python3 scripts/gui.py` keeps the system title bar.
 

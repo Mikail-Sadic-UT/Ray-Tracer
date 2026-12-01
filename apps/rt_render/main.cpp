@@ -27,6 +27,7 @@
 #include <numeric>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "backend.hpp"
@@ -340,19 +341,29 @@ int main(int argc, char** argv) {
         rt::Bvh bvh;
         rt::Image image;
         // One preparation and one frame: build the BVH, prepare, render. T_br starts here.
-        const auto build_and_render = [&](rt::Timings& t) {
+        const auto build_and_render = [&](const rt::Camera& camera, rt::Timings& t) {
             if (use_bvh) bvh = rt::build_bvh(scene.view(), params, t);
             const rt::PrepareInput input{&scene,        use_bvh ? &bvh : nullptr, settings,
                                          build_threads, render_threads,           rt::MemConfig{}};
             backend->prepare(input, t);
-            backend->render(cam, image, t);
+            backend->render(camera, image, t);
+        };
+        // Share the endpoint of T_br and T_app, before writing any image files.
+        const auto first_pass = [&](const rt::Camera& camera, rt::Timings& t) {
+            const double start_ms = total.elapsed_ms();
+            build_and_render(camera, t);
+            const double app_ms = total.elapsed_ms();
+            return std::pair{app_ms - start_ms, app_ms};
         };
 
         if (orbit != 0 || !path_cameras.empty()) {
             const uint32_t frame_count = orbit != 0 ? orbit : path_frames;
-            std::filesystem::create_directories(frames_dir);
             rt::Timings prep;
-            build_and_render(prep);  // untimed preparation; frame 0 is rendered again below
+            const rt::Camera first_camera =
+                orbit != 0 ? orbit_camera(cam, 0, orbit) : path_cameras.front();
+            // Warm up with frame 0. The path statistics still measure all frames after warm-up.
+            const auto [br_ms, app_ms] = first_pass(first_camera, prep);
+            std::filesystem::create_directories(frames_dir);
             std::vector<double> totals;
             for (uint32_t i = 0; i < frame_count; ++i) {
                 const rt::Camera frame_cam =
@@ -372,6 +383,10 @@ int main(int argc, char** argv) {
                       << scene.lights.size() << ", B=" << build_threads << " R=" << render_threads
                       << (orbit != 0 ? ", orbit " : ", path ") << frame_count << " frames -> "
                       << frames_dir << '\n';
+            std::cerr << "  T_br " << br_ms << " ms\n"
+                      << "  T_app " << app_ms << " ms\n"
+                      << "  args " << startup.args << " ms, load " << startup.load << " ms\n";
+            if (cuda) std::cerr << "  cuda_init " << startup.cuda_init << " ms\n";
             std::cerr << "  preparation: bounds " << prep.bounds << " ms, build " << prep.build
                       << " ms, layout " << prep.layout << " ms, convert " << prep.convert
                       << " ms, alloc " << prep.alloc << " ms, upload " << prep.upload << " ms\n";
@@ -383,11 +398,12 @@ int main(int argc, char** argv) {
         }
 
         rt::ResultsDoc doc;
+        double first_br_ms = 0;
         if (mode == "app") {
             rt::Timings t = startup;
-            build_and_render(t);
-            // T_app ends with the image in host memory, before any file is written.
-            doc.app = rt::make_app_record(total.elapsed_ms(), t);
+            const auto [br_ms, app_ms] = first_pass(cam, t);
+            first_br_ms = br_ms;
+            doc.app = rt::make_app_record(app_ms, t);
         } else {
             rt::HarnessOptions options;
             options.runs = runs;
@@ -399,7 +415,7 @@ int main(int argc, char** argv) {
                     backend->release();
                     bvh = rt::Bvh{};
                 },
-                build_and_render);
+                [&](rt::Timings& t) { build_and_render(cam, t); });
             // The last T_br run left the backend prepared; T_frame reuses that preparation.
             doc.frame =
                 rt::measure_frame(options, [&](rt::Timings& t) { backend->render(cam, image, t); });
@@ -470,6 +486,7 @@ int main(int argc, char** argv) {
         if (doc.app) {
             std::cerr << "  T_app " << doc.app->total_ms << " ms (unattributed "
                       << doc.app->unattributed_ms << " ms)\n";
+            std::cerr << "  T_br " << first_br_ms << " ms\n";
         } else {
             report("T_br", *doc.build_and_render);
             report("T_frame", *doc.frame);

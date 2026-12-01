@@ -2,6 +2,7 @@
 import argparse
 import json
 from pathlib import Path
+import re
 import subprocess
 import tempfile
 
@@ -30,6 +31,11 @@ def run(command, ok=True, clean_stdout=True):
 def render(out, *extra):
     return run([args.render, '--scene', args.scene, '--shade', 'normal',
                 '--aov', 'primid,lightmask', '--pfm', str(out), *extra])
+
+
+def check_first_pass(result):
+    totals = dict(re.findall(r'^  (T_br|T_app) ([\d.eE+-]+) ms', result.stderr, re.MULTILINE))
+    assert 0 < float(totals['T_br']) <= float(totals['T_app']), result.stderr
 
 
 COMPONENTS = {
@@ -143,8 +149,9 @@ with tempfile.TemporaryDirectory(prefix='rt-render-') as directory:
     same_files(root / 'lit_none.pfm', root / 'lit_lbvh.pfm')
 
     # --mode app (default): one T_app record. The image is the same as without --results.
-    run([args.render, '--scene', args.scene, *lit, '--pfm', str(root / 'app.pfm'),
-         '--results', str(root / 'app.json')])
+    app_run = run([args.render, '--scene', args.scene, *lit, '--pfm', str(root / 'app.pfm'),
+                   '--results', str(root / 'app.json')])
+    check_first_pass(app_run)
     same_files(root / 'lit_default.pfm', root / 'app.pfm')
     doc = check_results(root / 'app.json', ['app'])
     assert doc['image']['rgb_hash'] == pfm_rgb_hash(root / 'app.pfm'), doc['image']
@@ -209,8 +216,10 @@ with tempfile.TemporaryDirectory(prefix='rt-render-') as directory:
     # --orbit: one preparation, N frames on a turn around the target; frame 0 is the plain image.
     run([args.render, '--scene', args.scene, '--width', '48', '--height', '32',
          '--out', str(root / 'orbit_ref.png')])
-    run([args.render, '--scene', args.scene, '--width', '48', '--height', '32', '--bvh', 'lbvh',
-         '--orbit', '4', '--frames', str(root / 'orbit')])
+    orbit_run = run([args.render, '--scene', args.scene, '--width', '48', '--height', '32',
+                     '--bvh', 'lbvh', '--orbit', '4', '--frames', str(root / 'orbit')])
+    check_first_pass(orbit_run)
+    assert 'T_frame over the path: median ' in orbit_run.stderr
     frames = sorted(p.name for p in (root / 'orbit').iterdir())
     assert frames == [f'frame_{i:04d}.png' for i in range(4)], frames
     first = (root / 'orbit' / 'frame_0000.png').read_bytes()
