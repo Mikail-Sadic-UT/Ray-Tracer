@@ -106,6 +106,8 @@ python3 scripts/gui.py
 - **Video** renders an orbit, or a walk along a camera path JSON (files with `waypoints`), through `scripts/make_video.sh`, so it needs `ffmpeg`. The video and its frames go to `out/gui/`; a slider under the image steps through the frames. A camera path sets the camera itself, so the position, look-at and FOV fields are not used for it.
 - **Last run** shows **T_br** (build and render) first, with **T_app** (cold application time) beneath it. Both are single-pass measurements through the first image in host memory. Videos also show the **T_frame** median across the prepared frames. Orange marks T_app and the stages that run once, such as loading, CUDA initialization and scene preparation. An asterisk in CUDA results marks a stage also measured on CPU runs.
 
+The GUI starts `rt_render` with `OMP_WAIT_POLICY=passive` unless you have set that variable yourself. With one thread per logical CPU (the default fields), OpenMP's default spin-waiting made the LBVH build several times slower on a laptop whose CPUs are shared with the desktop; waiting threads now sleep instead. Runs from the command line are unchanged.
+
 On X11 and WSLg, the GUI adjusts its text, controls, and window size when you move it between monitors. Set `RT_GUI_SCALE=1.5 python3 scripts/gui.py` to use a fixed scale.
 
 On X11 the window draws its own dark title bar, because WSLg's title bar is always light: drag it to move, double-click to maximize, and drag the right or bottom edge to resize. `RT_GUI_NATIVE_TITLEBAR=1 python3 scripts/gui.py` keeps the system title bar.
