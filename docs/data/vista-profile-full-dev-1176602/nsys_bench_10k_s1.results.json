@@ -1,0 +1,242 @@
+{
+  "build": {
+    "cmake_flags": "CMAKE_BUILD_TYPE=Release RT_ENABLE_CUDA=ON RT_CUDA_ARCH=90 RT_ENABLE_EMBREE=OFF RT_ENABLE_OPTIX=OFF CMAKE_CXX_COMPILER=/opt/apps/gcc/13.2.0/bin/g++",
+    "commit": "0d6cf577b5724481ef962fe02cfd2d77fee47fb8",
+    "dirty": false
+  },
+  "build_and_render": {
+    "max_ms": 2.350934,
+    "median_ms": 2.21439,
+    "median_run_index": 2,
+    "min_ms": 2.195574,
+    "runs": [
+      {
+        "components": {
+          "alloc": 0.19359900000000002,
+          "bounds": 0.064416,
+          "build": 0.881948,
+          "convert": 0.0,
+          "download": 0.111552,
+          "layout": 0.140576,
+          "render": 0.865244,
+          "upload": 0.07248
+        },
+        "diagnostics": {
+          "render_kernel": 0.8510400056838989
+        },
+        "total_ms": 2.350934,
+        "unattributed_ms": 0.02111900000000011
+      },
+      {
+        "components": {
+          "alloc": 0.20291199999999998,
+          "bounds": 0.070976,
+          "build": 0.831612,
+          "convert": 0.0,
+          "download": 0.110079,
+          "layout": 0.179103,
+          "render": 0.865628,
+          "upload": 0.070527
+        },
+        "diagnostics": {
+          "render_kernel": 0.851967990398407
+        },
+        "total_ms": 2.350325,
+        "unattributed_ms": 0.01948799999999995
+      },
+      {
+        "components": {
+          "alloc": 0.195359,
+          "bounds": 0.049536,
+          "build": 0.741308,
+          "convert": 0.0,
+          "download": 0.110816,
+          "layout": 0.159135,
+          "render": 0.867644,
+          "upload": 0.07072
+        },
+        "diagnostics": {
+          "render_kernel": 0.8531519770622253
+        },
+        "total_ms": 2.21439,
+        "unattributed_ms": 0.01987199999999989
+      },
+      {
+        "components": {
+          "alloc": 0.18831799999999999,
+          "bounds": 0.051712,
+          "build": 0.740604,
+          "convert": 0.0,
+          "download": 0.109695,
+          "layout": 0.148128,
+          "render": 0.867421,
+          "upload": 0.070752
+        },
+        "diagnostics": {
+          "render_kernel": 0.8542400002479553
+        },
+        "total_ms": 2.195574,
+        "unattributed_ms": 0.018944000000000294
+      },
+      {
+        "components": {
+          "alloc": 0.20207999999999998,
+          "bounds": 0.048576,
+          "build": 0.736093,
+          "convert": 0.0,
+          "download": 0.110144,
+          "layout": 0.155231,
+          "render": 0.866204,
+          "upload": 0.069567
+        },
+        "diagnostics": {
+          "render_kernel": 0.8526719808578491
+        },
+        "total_ms": 2.206487,
+        "unattributed_ms": 0.018591999999999942
+      }
+    ],
+    "spread": 0.07015927636956451
+  },
+  "bvh_stats": {
+    "depth": 16,
+    "fallbacks": 0,
+    "leaves": 3556,
+    "nodes": 7111,
+    "sah_cost": 22.992560124875624
+  },
+  "config": {
+    "aovs": [],
+    "backend": "cuda",
+    "build_threads": 72,
+    "bvh": "lbvh",
+    "camera": {
+      "look_at": [
+        0.012052536,
+        1.2934899,
+        0.08446598
+      ],
+      "overridden": [
+        "width",
+        "height"
+      ],
+      "position": [
+        0.012052536,
+        31.593962,
+        43.358017
+      ],
+      "up": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "vfov_deg": 45.0
+    },
+    "counters": false,
+    "height": 1080,
+    "max_leaf_size": 4,
+    "mem": {
+      "advice": "none",
+      "fresh_pages": null,
+      "geometry_reused": false,
+      "mode": "explicit",
+      "prefetch": false,
+      "realloc_per_prepare": true
+    },
+    "pipeline": "mega",
+    "query": "bvh",
+    "render_threads": 1,
+    "shade": "lit",
+    "width": 1920
+  },
+  "frame": {
+    "max_ms": 0.964764,
+    "median_ms": 0.962748,
+    "median_run_index": 2,
+    "min_ms": 0.96006,
+    "runs": [
+      {
+        "components": {
+          "download": 0.103328,
+          "render": 0.851516
+        },
+        "diagnostics": {
+          "render_kernel": 0.841376006603241
+        },
+        "total_ms": 0.96006,
+        "unattributed_ms": 0.005215999999999998
+      },
+      {
+        "components": {
+          "download": 0.102784,
+          "render": 0.856924
+        },
+        "diagnostics": {
+          "render_kernel": 0.8468480110168457
+        },
+        "total_ms": 0.964764,
+        "unattributed_ms": 0.005055999999999949
+      },
+      {
+        "components": {
+          "download": 0.106336,
+          "render": 0.849852
+        },
+        "diagnostics": {
+          "render_kernel": 0.8399680256843567
+        },
+        "total_ms": 0.962748,
+        "unattributed_ms": 0.00656000000000001
+      },
+      {
+        "components": {
+          "download": 0.102911,
+          "render": 0.854396
+        },
+        "diagnostics": {
+          "render_kernel": 0.8439679741859436
+        },
+        "total_ms": 0.962811,
+        "unattributed_ms": 0.005503999999999953
+      },
+      {
+        "components": {
+          "download": 0.105055,
+          "render": 0.851229
+        },
+        "diagnostics": {
+          "render_kernel": 0.8416000008583069
+        },
+        "total_ms": 0.960828,
+        "unattributed_ms": 0.0045439999999999925
+      }
+    ],
+    "spread": 0.004886013785538822
+  },
+  "image": {
+    "path": "",
+    "rgb_hash": "0x11e9afa7063f561e"
+  },
+  "machine": {
+    "cpu_cores": 72,
+    "cpu_model": "Neoverse-V2",
+    "cuda_runtime": "13.3",
+    "driver": "615.71.09",
+    "gcc": "13.2.0",
+    "gpu_name": "NVIDIA GH200 120GB",
+    "gpu_uuid": "GPU-255cb6c5-0596-ee84-dd32-d86057cae365",
+    "host": "c642-011.vista.tacc.utexas.edu",
+    "nvcc": "13.3.73",
+    "os": "Rocky Linux 9.8 (Blue Onyx)"
+  },
+  "scene": {
+    "generator_command": "rt_gen --layout uniform --primitives 10000 --seed 1 --out bench_10k_s1",
+    "hash": "0x3ca3818aff1c72c3",
+    "json": "/home1/11832/el_mikster/Ray-Tracer/scenes/generated/bench_10k_s1.json",
+    "num_lights": 1,
+    "num_primitives": 10000,
+    "num_spheres": 5000,
+    "num_triangles": 5000
+  },
+  "schema_version": 2
+}

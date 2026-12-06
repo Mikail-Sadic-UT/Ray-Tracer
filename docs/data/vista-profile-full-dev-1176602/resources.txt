@@ -1,0 +1,52 @@
+
+Fatbin ptx code:
+================
+arch = sm_90
+code version = [9,3]
+host = linux
+compile_size = 64bit
+compressed
+identifier = /home1/11832/el_mikster/Ray-Tracer/src/gpu/cuda_backend.cu
+ptxasOptions =  --fmad false --generate-line-info 
+
+Fatbin elf code:
+================
+arch = sm_90
+code version = [1,8]
+host = linux
+compile_size = 64bit
+identifier = /home1/11832/el_mikster/Ray-Tracer/src/gpu/cuda_backend.cu
+
+Resource usage:
+ Common:
+  GLOBAL:0
+ Function void rt::(anonymous namespace)::megakernel<rt::BruteQuery, rt::NormalShading>(rt::Camera, rt::Scene, rt::BruteQuery, float*, unsigned int*, unsigned int*):
+  REG:48 STACK:0 SHARED:0 LOCAL:0 CONSTANT[0]:760 TEXTURE:0 SURFACE:0 SAMPLER:0
+ Function void rt::(anonymous namespace)::megakernel<rt::BruteQuery, rt::LitShading>(rt::Camera, rt::Scene, rt::BruteQuery, float*, unsigned int*, unsigned int*):
+  REG:110 STACK:320 SHARED:0 LOCAL:0 CONSTANT[0]:760 TEXTURE:0 SURFACE:0 SAMPLER:0
+ Function void rt::(anonymous namespace)::megakernel<rt::BvhQuery, rt::NormalShading>(rt::Camera, rt::Scene, rt::BvhQuery, float*, unsigned int*, unsigned int*):
+  REG:64 STACK:512 SHARED:0 LOCAL:0 CONSTANT[0]:792 TEXTURE:0 SURFACE:0 SAMPLER:0
+ Function void rt::(anonymous namespace)::megakernel<rt::BvhQuery, rt::LitShading>(rt::Camera, rt::Scene, rt::BvhQuery, float*, unsigned int*, unsigned int*):
+  REG:128 STACK:832 SHARED:0 LOCAL:0 CONSTANT[0]:792 TEXTURE:0 SURFACE:0 SAMPLER:0
+
+Fatbin ptx code:
+================
+arch = sm_90
+code version = [9,3]
+host = linux
+compile_size = 64bit
+compressed
+identifier = /home1/11832/el_mikster/Ray-Tracer/src/gpu/device_scene.cu
+ptxasOptions =  --fmad false --generate-line-info 
+
+Fatbin elf code:
+================
+arch = sm_90
+code version = [1,8]
+host = linux
+compile_size = 64bit
+identifier = /home1/11832/el_mikster/Ray-Tracer/src/gpu/device_scene.cu
+
+Resource usage:
+ Common:
+  GLOBAL:0
