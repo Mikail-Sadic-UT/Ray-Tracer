@@ -206,8 +206,9 @@ Several forms of verification depended on the same person and GPU access. On a f
 8. Pinned libraries in the build: nlohmann/json (MIT), CLI11 (BSD-3-Clause), stb (MIT or public domain), GoogleTest (BSD-3-Clause). [Dependency versions](../../cmake/RtDependencies.cmake)
 9. Stanford Computer Graphics Laboratory. *The Stanford 3D Scanning Repository*, XYZ RGB Dragon, scanned by XYZ RGB Inc. Free for research use with credit. Used for the dragon scenes in Appendix B through the copy in alecjacobson/common-3d-test-models. Not redistributed. [User guide](../USER_GUIDE.md#render-an-obj-mesh)
 10. marcos.driguez. *Among Us Map 3D Free*. Sketchfab, CC BY 4.0. Map in the `map_crew` scene, Appendix B. Not redistributed.
-11. dasy444. *interior (20)*. Sketchfab, Sketchfab Standard license. House model in the walkthrough, Appendix B. Not redistributed.
-12. Hybrid Ray Tracer team. *Hybrid Ray Tracer — 15-Minute Presentation* and *Ray tracer check-in*. [Final presentation](https://docs.google.com/presentation/d/1Kx233ZYNsSThlj_SB4t3ZtlRQMgjzH7tfdu19dlq7nk/edit) · [November 12 check-in](https://docs.google.com/presentation/d/1KwEurchauvej9l-7nRoORvEt5uvdNGRytbgvgj-kN2c/edit)
+11. Crewmate model in the `map_crew` scene, Appendix B. A free online download; the original source and license were not recorded. Not redistributed.
+12. dasy444. *interior (20)*. Sketchfab, Sketchfab Standard license. House model in the walkthrough, Appendix B. Not redistributed.
+13. Hybrid Ray Tracer team. *Hybrid Ray Tracer — 15-Minute Presentation* and *Ray tracer check-in*. [Final presentation](https://docs.google.com/presentation/d/1Kx233ZYNsSThlj_SB4t3ZtlRQMgjzH7tfdu19dlq7nk/edit) · [November 12 check-in](https://docs.google.com/presentation/d/1KwEurchauvej9l-7nRoORvEt5uvdNGRytbgvgj-kN2c/edit)
 
 ## Appendix A. Benchmark inputs and archived data
 
@@ -225,7 +226,7 @@ The figures and tables in §4 use these canonical scenes.
 
 ![Prepared-frame times across five 4K scenes and total time for the house walkthrough](figures/figure-b1-extra-workloads.png)
 
-**Figure B1.** Vista GH200, Nov 27, before kernel tuning, `94fadfe`, lit LBVH, B = R = 72 for CPU and B = 72 for CUDA. Stills are medians of five prepared runs. Showcase and green dragon use job 1175611, `c642-072`; the other stills use 1175084, `c642-032`. House totals are one 240-frame pass per backend, 1080p on job 1175084 and 4K on job 1175169 (`4330533`), excluding image writing and video encoding. GPU gains carry over to materials and imported geometry. Third-party models are credited in [9–11]. The 4K house pass took 55.8 s CPU and 6.0 s CUDA, with all frame pairs byte-identical. [Scene hashes, settings and spreads](../data/vista-extra-1175084.csv) · [Showcase and green dragon](../data/vista-extra-1175611.csv) · [Walkthroughs](../data/vista-extra-walks-1175084.csv)
+**Figure B1.** Vista GH200, Nov 27, before kernel tuning, `94fadfe`, lit LBVH, B = R = 72 for CPU and B = 72 for CUDA. Stills are medians of five prepared runs. Showcase and green dragon use job 1175611, `c642-072`; the other stills use 1175084, `c642-032`. House totals are one 240-frame pass per backend, 1080p on job 1175084 and 4K on job 1175169 (`4330533`), excluding image writing and video encoding. GPU gains carry over to materials and imported geometry. Third-party models are credited in [9–12]. The 4K house pass took 55.8 s CPU and 6.0 s CUDA, with all frame pairs byte-identical. [Scene hashes, settings and spreads](../data/vista-extra-1175084.csv) · [Showcase and green dragon](../data/vista-extra-1175611.csv) · [Walkthroughs](../data/vista-extra-walks-1175084.csv)
 
 ![Allocation and transfer costs on the laptop and Vista](figures/figure-b2-transfers.png)
 
