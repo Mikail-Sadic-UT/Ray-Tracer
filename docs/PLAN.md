@@ -48,7 +48,7 @@ Everything measured is in the repo; this list says where, and what is not.
 
 - Headline ratios, T_frame and T_app: "Current: Vista run" (final runs, 5 interleaved rounds, `docs/data/vista-final-1175084.csv`) and "Laptop run" (two runs of 5 and 7 rounds, `docs/data/laptop-run{1,2}-*.csv`).
 - Thread scaling, T_br breakdown, light count, BVH method and resolution: the `core` sweeps, `docs/data/vista-core-1175084.csv` and `laptop-run{1,2}-core.csv`. G2 (Nov 13) and Nov 23 numbers are kept as history.
-- GH200 and laptop kernel profiles: RESULTS.md, `docs/data/vista-profile-1175084.txt`. The full Nsight reports (`.nsys-rep`, `.ncu-rep`) exist only in `out/vista-1175084/profile/` on the laptop.
+- GH200 and laptop kernel profiles: RESULTS.md, `docs/data/vista-profile-1175084.txt`. The full Nsight reports (`.nsys-rep`, `.ncu-rep`) exist only in `out/vista-1175084/profile/` on the laptop. Text reports for the kernel-tuning comparison (jobs 1176602 and 1176636) are in `docs/data/vista-profile-full-*`.
 - Extra benchmarks and the house walkthrough: RESULTS.md "Extra benchmarks" and `docs/data/vista-extra-*`, `laptop-extra-*`.
 - Validation (for the report's validation section): CPU and CUDA images byte-identical on 7 known scenes, 3 benchmark scenes, `terrain_10k`, `showcase`, `dragon_green`, `map_crew`, `house` and every walkthrough frame; ctest 358/358 on both machines; analytic tests, the double-precision oracle, BVH against brute force, `rt_compare` and the goldens ([BENCHMARKING.md](BENCHMARKING.md#quality-protocol)).
 

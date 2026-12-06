@@ -1,8 +1,8 @@
 # Hybrid Ray Tracer
-*Final Project Report · ECE 379K · Working draft · November 29, 2026*
+*Final Project Report · ECE 379K · December 6, 2026*
 
 **Team** — Jett Vanbrocklin (JWV493), Mikail Sadic (MFS2447), Arek Plate (AWP688), Po Han Ai (PA22435)\
-**Repository** — [Mikail-Sadic-UT/Ray-Tracer](https://github.com/Mikail-Sadic-UT/Ray-Tracer), draft reference [`9626598`](https://github.com/Mikail-Sadic-UT/Ray-Tracer/commit/9626598dcd3c1b243c46096f5afebae5c8f13c33)
+**Repository** — [Mikail-Sadic-UT/Ray-Tracer](https://github.com/Mikail-Sadic-UT/Ray-Tracer), submitted version tag [`final`](https://github.com/Mikail-Sadic-UT/Ray-Tracer/tree/final) on `main`
 
 ## 1. Summary
 
@@ -22,7 +22,7 @@ The proposal set the following target [1].
 
 *Architecture. The main thread owns the backend and buffers. OpenMP schedules CPU tiles. The CUDA path uses one default stream and returns the image to host memory.*
 
-The main thread loads the scene and starts an OpenMP build team. Workers compute bounds and Morton keys, sort them, build and refit the linear bounding volume hierarchy (LBVH), and flatten the tree. Rays use this tree to skip groups of objects. Both backends share camera, intersection, traversal and shading code. OpenMP assigns 16 × 16 CPU tiles dynamically. Each CUDA thread handles one pixel, including shading and shadow rays. The main thread uses `cudaMalloc` and synchronous `cudaMemcpy` with ordinary host buffers, launches the kernel, waits, then downloads RGB and optional primitive-ID and light-mask buffers. Transfers and computation run in sequence. Camera changes reuse the prepared scene. [Builder](../../src/bvh/bvh.cpp) · [CPU tiles](../../src/cpu/tile_loop.hpp) · [CUDA backend](../../src/gpu/cuda_backend.cu) · [Synchronization](../../src/bench/gpu_timer.hpp)
+The main thread loads the scene and starts an OpenMP build team. Workers compute bounds and Morton keys, sort them, build and refit the linear bounding volume hierarchy (LBVH) [3], and flatten the tree. Rays use this tree to skip groups of objects. Both backends share camera, intersection, traversal and shading code. OpenMP assigns 16 × 16 CPU tiles dynamically. Each CUDA thread handles one pixel, including shading and shadow rays. The main thread uses `cudaMalloc` and synchronous `cudaMemcpy` with ordinary host buffers, launches the kernel, waits, then downloads RGB and optional primitive-ID and light-mask buffers. Transfers and computation run in sequence. Camera changes reuse the prepared scene. [Builder](../../src/bvh/bvh.cpp) · [CPU tiles](../../src/cpu/tile_loop.hpp) · [CUDA backend](../../src/gpu/cuda_backend.cu) · [Synchronization](../../src/bench/gpu_timer.hpp)
 
 | Shared data | Who reaches it | Why concurrent access is safe |
 |---|---|---|
@@ -32,7 +32,9 @@ The main thread loads the scene and starts an OpenMP build team. Workers compute
 | RGB and optional diagnostic buffers | CPU render workers or CUDA threads, then main thread | Each pixel has one writer. The CPU join or GPU synchronization and completed download precede host reads. |
 | Traversal scratch and overflow reporting | Render workers; main thread reads flag | Ray stacks are thread-local. Workers set the shared error flag with an atomic OR. The main thread checks it after rendering. |
 
-We kept a serial median BVH as the builder baseline and chose LBVH for its faster preparation. At 1M, the median tree gave a 2.3 ms CUDA frame versus 6.1 ms for LBVH, but build and render took 337.6 ms versus 16.9 ms (Vista `c642-032`, job 1175084, `94fadfe`, 1080p, 72 build threads, five runs). We used a single CUDA megakernel to keep the full pixel calculation together and explicit copies to measure data movement. Later additions included directional lights, highlights, mirrors, glass, mesh import and camera paths. [Results](../RESULTS.md) · [Scope decisions](../PLAN.md#decisions)
+We kept a serial median BVH as the builder baseline and chose LBVH for its faster preparation. At 1M, the median tree gave a 2.3 ms CUDA frame versus 6.1 ms for LBVH, but build and render took 337.6 ms versus 16.9 ms (Vista `c642-032`, job 1175084, `94fadfe`, 1080p, 72 build threads, five runs). We used a single CUDA megakernel to keep the full pixel calculation together and explicit copies to measure data movement.
+
+**Changes since the design.** The interface contract froze on Nov 22, and every later change is logged as an IC entry. Fused multiply-add contraction was turned off for all code so CPU and GPU images agree byte for byte (IC1, §3). The traversal overflow flag moved into the shared BVH query so both backends report it the same way (IC2). Directional lights, highlights, mirrors, glass and tinted shadows were added after the core gates passed (IC4–IC7), along with a terrain scene layout for the extra benchmarks (IC8). On Nov 27 we cut the managed and system memory modes, SAH, Embree and the wavefront pipeline so the remaining time went to measurement and tuning (§5). [Interface changes](../INTERFACE_CHANGES.md) · [Results](../RESULTS.md) · [Scope decisions](../PLAN.md#decisions)
 
 ## 3. Correctness
 
@@ -42,7 +44,7 @@ We kept a serial median BVH as the builder baseline and chose LBVH for its faste
 
 | Concurrency check | Machine and input | Result |
 |---|---|---|
-| ThreadSanitizer with Archer | Local i9-13980HX, WSL2, Clang and LLVM OpenMP 18.1.3, `9626598`. One lit CPU LBVH render each of `bench_10k_s1` and `bench_100k_s1` at 640 × 480, with four build and four render threads. | Archer confirmed that it supplied OpenMP synchronization semantics. Both runs completed with no race reports. Process-local ASLR was disabled so TSan could start. |
+| ThreadSanitizer with Archer | Local i9-13980HX, WSL2, Clang and LLVM OpenMP 18.1.3, `9626598`. One lit CPU LBVH render each of `bench_10k_s1` and `bench_100k_s1` at 640 × 480, with four build and four render threads. | Archer confirmed that it supplied OpenMP synchronization semantics. Both runs completed with no race reports. Process-local ASLR was disabled so TSan could start. Archer needs Clang with LLVM OpenMP, while the Vista build uses GCC and libgomp, so we ran it on the laptop. |
 | Compute Sanitizer 2026.2.1 memcheck | Local RTX 4070 Laptop GPU, driver 621.40, Release `sm_89`, clean `9626598`. One lit CUDA LBVH render each of `known_showcase` at 640 × 480 and `bench_10k_s1` at 1920 × 1080, with four build threads and both diagnostic buffers. | Zero reported errors on both runs. |
 | Compute Sanitizer racecheck | Lit CUDA megakernel | No CUDA shared-memory arrays or cross-thread cooperation. The shared overflow flag is in global memory and updated atomically. |
 
@@ -136,7 +138,11 @@ The full 1080p benchmark and camera controls were delivered. The Nov 27 decision
 | Arek Plate (AWP688) | Math and Lambert/shadow implementation, timing harness, double-precision oracle and golden regression suite. | PRs #1, #30, #49, #51, #60, #61 |
 | Po Han Ai (PA22435) | Input and image IO, deterministic scene generator, CPU tile renderer and image comparator. | PRs #9, #36, #55 |
 
-### 6.2 Roles
+### 6.2 How we worked
+
+GitHub lists 74 merged PRs through #105: 54 by Mikail, 12 by Arek, 5 by Jett and 3 by Po. Nine had formal reviews. Mikail reviewed seven, including Jett's #16 and #40, Arek reviewed #20, and Po reviewed #17. Jett handed off the camera, median BVH and terrain work through member notes and PR descriptions rather than formal reviews. That count covers formal review events and leaves out discussion and direct integration work. The team used GitHub issues for longer-running work, member notes for handoffs, and G0–G3 gates for build, CPU correctness, CUDA parity and measurements. After G2, required peer review was relaxed, and the late-stage profiling, benchmarking and release work was concentrated with Mikail. CI still ran the CPU job described in §3, and GPU verification was a separate hardware step. [Workflow](../WORKFLOW.md) · [Roadmap](../ROADMAP.md) · [PR history](https://github.com/Mikail-Sadic-UT/Ray-Tracer/pulls?q=is%3Apr+is%3Amerged)
+
+**Roles.** Each member held all four course roles for the parts they owned.
 
 **Jett Vanbrocklin (JWV493)**
 
@@ -174,11 +180,7 @@ The full 1080p benchmark and camera controls were delivered. The Nov 27 decision
 | Concurrency Specialist / Performance Engineer | Implemented deterministic OpenMP tiled rendering for the CPU baseline (#36). |
 | Software Engineer / QA Lead | Added image-comparison and corruption cases, and checked the CPU integration on macOS (#36, #55). |
 
-### 6.3 How we worked
-
-The first-parent history through `9626598` contains 69 PR merge commits. GitHub listed 71 merged PRs across branches through #101, nine with formal reviews. Mikail reviewed seven, Arek reviewed #20, and Po reviewed #17. That count covers formal review events and leaves out discussion and direct integration work. The team used GitHub issues for longer-running work, member notes for handoffs, and G0–G3 gates for build, CPU correctness, CUDA parity and measurements. After G2, required peer review was relaxed, and the late-stage profiling, benchmarking and release work was concentrated with Mikail. CI still ran the CPU job described in §3, and GPU verification was a separate hardware step. [Workflow](../WORKFLOW.md) · [Roadmap](../ROADMAP.md) · [PR history](https://github.com/Mikail-Sadic-UT/Ray-Tracer/pulls?q=is%3Apr+is%3Amerged)
-
-### 6.4 Retrospective
+### 6.3 Retrospective
 
 The shared contracts and known scenes made separate development possible. Keeping brute-force and analytic checks independent of CPU–GPU parity exposed defects a matching pair alone would miss. The three timing boundaries also made it possible to see a prepared-frame gain even when a fresh launch lost to the CPU.
 
@@ -186,12 +188,11 @@ Several forms of verification depended on the same person and GPU access. On a f
 
 ## 7. Reproducing our results
 
-1. Clone the linked repository and check out the draft reference `9626598`. The archived Nov 28 final run and the verification record are from `fd4471f`. For an exact historical rerun, check out that measured commit and retain the archived selection sweep from this checkout.
+1. Clone the linked repository and check out the submission tag `final`. The archived Nov 28 final run, profiles and verification record are from `fd4471f`. Later commits change only documentation, the GUI script and the timing summary that `rt_render` prints; the CUDA source differs only in formatting. For an exact historical rerun, check out `fd4471f`, which already contains the archived selection sweep used in step 4.
 2. Obtain the canonical inputs with `bash scripts/fetch_scenes.sh scenes-v1`. The manifest records hashes, the generator recipe and primitive counts. The extra triangle terrain uses `scenes-extra-v1`. Third-party mesh benchmarks require the external assets and preparation steps in the user guide. [Manifest](../../scenes/manifest.json) · [User guide](../USER_GUIDE.md)
 3. On a Vista Grace Hopper compute node, use `source scripts/tacc/env.sh` and `bash scripts/tacc/build_vista.sh`. The environment script loads `gcc/13.2.0 cuda/13.3 cmake`, and the build uses Release with CUDA architecture 90. Local WSL2 uses the `sm_89` build for the RTX 4070 Laptop GPU. [Build instructions](../BUILD.md)
-4. Create `logs/`. With the project allocation, submit one node and one Slurm task to `gh-dev` for up to two hours. To reproduce the historical final selection, use `sbatch -p gh-dev -t 02:00:00 --export=ALL,PRESET="final profile",FROM="$PWD/docs/data/vista-core-1175084.csv" scripts/tacc/sweep.sbatch`. If using a different allocation, pass its account with `-A`. Use `PRESET="core final profile"` and omit `FROM` to create a new sweep and selection. The batch script runs verification before measurement. [Batch script](../../scripts/tacc/sweep.sbatch)
+4. Create `logs/`. With the project allocation, submit one node and one Slurm task to `gh-dev` for up to two hours. To reproduce the historical final selection, use `sbatch -p gh-dev -t 02:00:00 --export=ALL,PRESET="final profile",FROM="$PWD/docs/data/vista-core-1175084.csv" scripts/tacc/sweep.sbatch`. If using a different allocation, pass its account with `-A`. Use `PRESET="core final profile"` and omit `FROM` to create a new sweep and selection. The batch script runs verification before measurement, and the `profile` preset writes the Nsight Systems and Nsight Compute reports used in §4.4, §4.5 and Appendix C. [Batch script](../../scripts/tacc/sweep.sbatch)
 5. Run `python3 docs/report/make_figures.py` with Matplotlib to regenerate the architecture and Figures 1–4 and B1–B2 from the archived CSVs. Run `python3 scripts/tacc/ratios.py docs/data/vista-final-kernel-1176636.csv` for the final ratio table. Use the before and after Nsight text summaries referenced in §4.5 for the optimization evidence.
-6. A teammate’s fresh-clone reproduction on Vista is pending and should be recorded against the submission tag.
 
 ## References
 
@@ -201,8 +202,12 @@ Several forms of verification depended on the same person and GPU access. On a f
 4. Sven Woop, Carsten Benthin and Ingo Wald. “Watertight Ray/Triangle Intersection.” *Journal of Computer Graphics Techniques*, 2013. Algorithm reference for the triangle test.
 5. Matt Pharr, Wenzel Jakob and Greg Humphreys. *Physically Based Rendering: From Theory to Implementation*, 4th ed., 2023. Chapter 6, intersection and floating-point methods. [Implementation and deviations](../../src/trace/intersect.hpp)
 6. NVIDIA. *CUDA C++ Programming Guide*, *Nsight Systems* and *Nsight Compute* documentation. TACC. *Vista User Guide*. Development and profiling references. [Build and profiling setup](../BUILD.md)
-7. Pinned libraries in the build: nlohmann/json (MIT), CLI11 (BSD-3-Clause), stb (MIT or public domain), GoogleTest (BSD-3-Clause). [Dependency versions](../../cmake/RtDependencies.cmake)
-8. Hybrid Ray Tracer team. *Hybrid Ray Tracer — 15-Minute Presentation Draft* and *Ray tracer check-in*. [Final presentation draft](https://docs.google.com/presentation/d/1Kx233ZYNsSThlj_SB4t3ZtlRQMgjzH7tfdu19dlq7nk/edit) · [November 12 check-in](https://docs.google.com/presentation/d/1KwEurchauvej9l-7nRoORvEt5uvdNGRytbgvgj-kN2c/edit)
+7. Melissa O’Neill. “PCG: A Family of Simple Fast Space-Efficient Statistically Good Algorithms for Random Number Generation.” Harvey Mudd College, HMC-CS-2014-0905, 2014. Algorithm reference for the scene generator’s PCG32. [Generator](../../src/scene/pcg32.hpp)
+8. Pinned libraries in the build: nlohmann/json (MIT), CLI11 (BSD-3-Clause), stb (MIT or public domain), GoogleTest (BSD-3-Clause). [Dependency versions](../../cmake/RtDependencies.cmake)
+9. Stanford Computer Graphics Laboratory. *The Stanford 3D Scanning Repository*, XYZ RGB Dragon, scanned by XYZ RGB Inc. Free for research use with credit. Used for the dragon scenes in Appendix B through the copy in alecjacobson/common-3d-test-models. Not redistributed. [User guide](../USER_GUIDE.md#render-an-obj-mesh)
+10. marcos.driguez. *Among Us Map 3D Free*. Sketchfab, CC BY 4.0. Map in the `map_crew` scene, Appendix B. Not redistributed.
+11. dasy444. *interior (20)*. Sketchfab, Sketchfab Standard license. House model in the walkthrough, Appendix B. Not redistributed.
+12. Hybrid Ray Tracer team. *Hybrid Ray Tracer — 15-Minute Presentation* and *Ray tracer check-in*. [Final presentation](https://docs.google.com/presentation/d/1Kx233ZYNsSThlj_SB4t3ZtlRQMgjzH7tfdu19dlq7nk/edit) · [November 12 check-in](https://docs.google.com/presentation/d/1KwEurchauvej9l-7nRoORvEt5uvdNGRytbgvgj-kN2c/edit)
 
 ## Appendix A. Benchmark inputs and archived data
 
@@ -220,7 +225,7 @@ The figures and tables in §4 use these canonical scenes.
 
 ![Prepared-frame times across five 4K scenes and total time for the house walkthrough](figures/figure-b1-extra-workloads.png)
 
-**Figure B1.** Vista GH200, Nov 27, before kernel tuning, `94fadfe`, lit LBVH, B = R = 72 for CPU and B = 72 for CUDA. Stills are medians of five prepared runs. Showcase and green dragon use job 1175611, `c642-072`; the other stills use 1175084, `c642-032`. House totals are one 240-frame pass per backend, 1080p on job 1175084 and 4K on job 1175169 (`4330533`), excluding image writing and video encoding. GPU gains carry over to materials and imported geometry. The 4K house pass took 55.8 s CPU and 6.0 s CUDA, with all frame pairs byte-identical. [Scene hashes, settings and spreads](../data/vista-extra-1175084.csv) · [Showcase and green dragon](../data/vista-extra-1175611.csv) · [Walkthroughs](../data/vista-extra-walks-1175084.csv)
+**Figure B1.** Vista GH200, Nov 27, before kernel tuning, `94fadfe`, lit LBVH, B = R = 72 for CPU and B = 72 for CUDA. Stills are medians of five prepared runs. Showcase and green dragon use job 1175611, `c642-072`; the other stills use 1175084, `c642-032`. House totals are one 240-frame pass per backend, 1080p on job 1175084 and 4K on job 1175169 (`4330533`), excluding image writing and video encoding. GPU gains carry over to materials and imported geometry. Third-party models are credited in [9–11]. The 4K house pass took 55.8 s CPU and 6.0 s CUDA, with all frame pairs byte-identical. [Scene hashes, settings and spreads](../data/vista-extra-1175084.csv) · [Showcase and green dragon](../data/vista-extra-1175611.csv) · [Walkthroughs](../data/vista-extra-walks-1175084.csv)
 
 ![Allocation and transfer costs on the laptop and Vista](figures/figure-b2-transfers.png)
 
@@ -230,4 +235,4 @@ In the laptop’s five-round final run, the best CPU used 24 threads for T_br. C
 
 ## Appendix C. GPU coalescing counter
 
-The Source Counters section of the archived full `ncu_bench_1m_s1.txt` report for Vista job 1176636 gives 585,680,084 excess theoretical global sectors out of 885,790,205 total (66.1%). This is the single profiled launch of the tuned kernel described in §4.4. The full profile was saved under `out/vista-kernel-tuning/kernel/profile/`. The profile command in §7 regenerates this diagnostic.
+The Source Counters section of the archived full `ncu_bench_1m_s1.txt` report for Vista job 1176636 gives 585,680,084 excess theoretical global sectors out of 885,790,205 total (66.1%). This is the single profiled launch of the tuned kernel described in §4.4. The full Nsight Compute and Nsight Systems reports for both builds are archived in the repository. The `profile` preset in §7 step 4 regenerates this diagnostic. [After tuning, job 1176636](../data/vista-profile-full-kernel-1176636/ncu_bench_1m_s1.txt) · [Before tuning, job 1176602](../data/vista-profile-full-dev-1176602/ncu_bench_1m_s1.txt)
