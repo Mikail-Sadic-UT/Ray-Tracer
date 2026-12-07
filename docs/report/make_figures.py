@@ -64,7 +64,7 @@ def architecture(output):
 
 
 def cpu_scaling(sweep, output):
-    fig, ax = plt.subplots(figsize=(6.4, 3.25), layout="constrained")
+    fig, ax = plt.subplots(figsize=(4.2, 3.0), layout="constrained")
     for quantity, label, marker in (("T_br", "Build and render", "s"),
                                     ("T_frame", "Prepared frame", "o")):
         points = sorted(
@@ -79,7 +79,7 @@ def cpu_scaling(sweep, output):
            xlim=(0, 76), ylim=(0, 76), xticks=[1, 8, 16, 32, 48, 64, 72])
     ax.grid(alpha=0.22)
     ax.legend(loc="upper left")
-    save(fig, output, "figure-1-cpu-scaling")
+    save(fig, output, "figure-2-cpu-scaling")
 
 
 def input_size(final, output):
@@ -102,7 +102,7 @@ def input_size(final, output):
         ax.grid(alpha=0.22)
     axes[0].set_ylabel("Median elapsed time (ms)")
     axes[2].legend(loc="lower right", fontsize=8)
-    save(fig, output, "figure-2-input-size")
+    save(fig, output, "figure-1-input-size")
 
 
 def gpu_phases(final, output):

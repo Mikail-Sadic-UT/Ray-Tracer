@@ -77,13 +77,15 @@ All three versions use the same optimized renderer, deterministic scene and BVH 
 
 ### 4.3 Results
 
-![CPU speedup over one thread up to 72 threads, with an ideal line](figures/figure-1-cpu-scaling.png)
+Figure 1 shows CUDA ahead of the multicore CPU at every input size once the process is running, and behind it in every cold-process comparison. Figure 2 shows prepared frames scaling almost ideally to 72 threads, while build-and-render loses efficiency at high thread counts. Figure 3 shows CPU preparation taking about two thirds of CUDA’s build-and-render time at 1M.
 
-**Figure 1.** CPU scaling on Vista `c642-032`, job 1175084, `94fadfe`. `bench_1m_s1` (`0x5bfce14a811e3060`), 1080p, lit LBVH, one light. Median of five timed runs per point after warm-up. Build and render use the same thread count. Prepared frames scale close to the ideal line, while build-and-render loses efficiency at the high thread counts.
+![Elapsed time versus the number of primitives for three timing modes and three implementations](figures/figure-1-input-size.png)
 
-![Elapsed time versus the number of primitives for three timing modes and three implementations](figures/figure-2-input-size.png)
+**Figure 1.** Runtime versus input size on Vista `c642-002`, job 1176636, `fd4471f`. The three scenes and hashes are in Appendix A. All panels use 1080p, lit LBVH, one light and the five-round protocol in §4.1. The multicore CPU uses 72 threads. CUDA build threads are 8/72/72 for T_br, 72/72/8 for T_frame and 72/72/72 for T_app. CUDA wins the prepared workload across all sizes, while the multicore CPU wins all three cold-process comparisons.
 
-**Figure 2.** Runtime versus input size on Vista `c642-002`, job 1176636, `fd4471f`. The three scenes and hashes are in Appendix A. All panels use 1080p, lit LBVH, one light and the five-round protocol in §4.1. The multicore CPU uses 72 threads. CUDA build threads are 8/72/72 for T_br, 72/72/8 for T_frame and 72/72/72 for T_app. CUDA wins the prepared workload across all sizes, while the multicore CPU wins all three cold-process comparisons.
+![CPU speedup over one thread up to 72 threads, with an ideal line](figures/figure-2-cpu-scaling.png)
+
+**Figure 2.** CPU scaling on Vista `c642-032`, job 1175084, `94fadfe`. `bench_1m_s1` (`0x5bfce14a811e3060`), 1080p, lit LBVH, one light. Median of five timed runs per point after warm-up. Build and render use the same thread count. Prepared frames scale close to the ideal line, while build-and-render loses efficiency at the high thread counts.
 
 ![Stacked wall-time phase bars for cold process and build and render](figures/figure-3-gpu-phases.png)
 
@@ -91,7 +93,7 @@ All three versions use the same optimized renderer, deterministic scene and BVH 
 
 ### 4.4 Analysis
 
-**CPU.** Figure 1 reaches 69.6× for prepared frames and 56.2× for build and render on 72 threads. Amdahl’s effective serial fraction, (1/S − 1/72)/(1 − 1/72), is 0.049% and 0.40%, respectively, including overhead. The phase sweep shows where scaling weakens. From 16 to 72 threads, build fell from 6.97 to 2.61 ms, while layout rose from 2.94 to 6.43 ms. Layout includes emission and scratch release. The timing locates the slow stage, but does not resolve its bandwidth, allocation and cache costs. [CPU sweep](../data/vista-core-1175084.csv)
+**CPU.** Figure 2 reaches 69.6× for prepared frames and 56.2× for build and render on 72 threads. Amdahl’s effective serial fraction, (1/S − 1/72)/(1 − 1/72), is 0.049% and 0.40%, respectively, including overhead. The phase sweep shows where scaling weakens. From 16 to 72 threads, build fell from 6.97 to 2.61 ms, while layout rose from 2.94 to 6.43 ms. Layout includes emission and scratch release. The timing locates the slow stage, but does not resolve its bandwidth, allocation and cache costs. [CPU sweep](../data/vista-core-1175084.csv)
 
 **GPU.** The tuned 1M kernel reached 62% of peak SM throughput, 61% on Nsight’s memory-throughput metric and 1.1% of peak DRAM throughput. Occupancy was 40.4% against a 50% theoretical limit, with 10.2 of 32 active lanes per warp. L1/TEX and L2 hit rates were about 97% and 98%. Nsight also flagged 66% excess theoretical global-access sectors (Appendix C). These counters suggest divergent traversal and cached-access latency, with room to improve coalescing. Each is from one Nsight Compute launch at base clocks, using Figure 3’s setup. [Profile](../data/vista-profile-kernel-1176636.txt)
 

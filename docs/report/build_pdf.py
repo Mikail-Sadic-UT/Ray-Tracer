@@ -29,7 +29,7 @@ CSS = """
                  font: 7.5pt "DejaVu Sans"; color: #555; }
   @bottom-right { content: counter(page); font: 7.5pt "DejaVu Sans"; color: #555; }
 }
-html { font: 9.6pt/1.34 "DejaVu Serif"; color: #222; }
+html { font: 9.6pt/1.38 "DejaVu Serif"; color: #222; }
 h1, h2, h3 { font-family: "DejaVu Sans"; color: #143a5a; line-height: 1.2; }
 h1 { font-size: 23pt; margin: 0 0 4pt; }
 h2 { font-size: 15pt; margin: 14pt 0 6pt; padding-bottom: 2pt; border-bottom: 0.5pt solid #ddd; }
@@ -41,8 +41,6 @@ code { font: 0.86em "DejaVu Sans Mono"; }
 blockquote { margin: 6pt 0 8pt; padding: 1pt 0 1pt 10pt; border-left: 2pt solid #9ab;
              color: #2a4a66; font-size: 0.95em; }
 img { display: block; margin: 6pt auto 2pt; max-width: 100%; max-height: 3.6in; }
-img[src*="figure-1-"] { max-height: 2.6in; }
-img[src*="figure-4-"] { max-height: 2.0in; }
 p:has(img) { margin: 0; }
 table { border-collapse: collapse; width: 100%; margin: 4pt 0 8pt;
         font: 7.7pt/1.3 "DejaVu Sans"; break-inside: auto; }
@@ -51,6 +49,14 @@ th, td { padding: 2pt 5pt; border-bottom: 0.5pt solid #ccc; vertical-align: top;
 tr { break-inside: avoid; }
 ol { padding-left: 16pt; margin: 0 0 6pt; }
 li { margin-bottom: 2pt; }
+.fig { break-inside: avoid; }
+.keep { break-inside: avoid; }
+.label { margin: 6pt 0 2pt; }
+img[src*="figure-4-"] { max-height: 1.8in; }
+.side { display: flex; align-items: center; gap: 12pt; margin: 4pt 0 8pt; break-inside: avoid; }
+.side-img { flex: 0 0 55%; }
+.side-img img { margin: 0; max-height: none; width: 100%; }
+.side-cap { flex: 1; margin: 0; }
 """
 
 
@@ -81,6 +87,17 @@ def main() -> None:
         return f'href="{github_url(target, args.ref)}"'
 
     body = re.sub(r'href="([^"]+)"', relink, body)
+    # Keep a bold label paragraph (such as a member name) with the table under it.
+    body = re.sub(r'<p>(<strong>[^<]*</strong>)</p>\s*<table>',
+                  r'<div class="keep"><p class="label">\1</p><table>', body)
+    body = re.sub(r'(<div class="keep">.*?</table>)', r'\1</div>', body, flags=re.S)
+    # Figure 2 is compact: set its caption beside it to save page space.
+    body = re.sub(r'<p>(<img [^>]*figure-2-[^>]*>)</p>\s*<p>(<strong>Figure 2\.</strong>.*?)</p>',
+                  r'<div class="side"><div class="side-img">\1</div><p class="side-cap">\2</p></div>',
+                  body, count=1, flags=re.S)
+    # Keep each figure on the same page as its caption.
+    body = re.sub(r'<p>(<img [^>]*>)</p>\s*<p>(<strong>Figure [^<]*</strong>.*?)</p>',
+                  r'<div class="fig"><p>\1</p><p>\2</p></div>', body, flags=re.S)
     # Appendices do not count toward the page limit, so start them on a fresh page.
     body = body.replace("<h2>Appendix A", '<h2 style="break-before: page">Appendix A', 1)
     css = CSS
