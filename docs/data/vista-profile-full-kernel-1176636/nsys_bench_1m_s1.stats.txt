@@ -1,0 +1,41 @@
+Generating SQLite file /scratch/11832/el_mikster/rt-results/final-profile-1176636/profile/nsys_bench_1m_s1.sqlite from /scratch/11832/el_mikster/rt-results/final-profile-1176636/profile/nsys_bench_1m_s1.nsys-rep
+Processing [/scratch/11832/el_mikster/rt-results/final-profile-1176636/profile/nsys_bench_1m_s1.sqlite] with [/home1/apps/nvidia/Linux_aarch64/26.9/profilers/13.3/Nsight_Systems/target-linux-sbsa-armv8/reports/cuda_gpu_kern_sum.py]... 
+
+ ** CUDA GPU Kernel Summary (cuda_gpu_kern_sum):
+
+ Time (%)  Total Time (ns)  Instances  Avg (ns)   Med (ns)   Min (ns)  Max (ns)  StdDev (ns)                                                  Name                                                
+ --------  ---------------  ---------  ---------  ---------  --------  --------  -----------  ----------------------------------------------------------------------------------------------------
+    100.0         46974223         12  3914518.6  3917910.5   3874023   3934695      19537.7  void rt::<unnamed>::megakernel<rt::BvhQuery, rt::LitShading>(rt::Camera, rt::Scene, T1, float *, un…
+
+Processing [/scratch/11832/el_mikster/rt-results/final-profile-1176636/profile/nsys_bench_1m_s1.sqlite] with [/home1/apps/nvidia/Linux_aarch64/26.9/profilers/13.3/Nsight_Systems/target-linux-sbsa-armv8/reports/cuda_gpu_mem_time_sum.py]... 
+
+ ** CUDA GPU MemOps Summary (by Time) (cuda_gpu_mem_time_sum):
+
+ Time (%)  Total Time (ns)  Count  Avg (ns)  Med (ns)  Min (ns)  Max (ns)  StdDev (ns)           Operation          
+ --------  ---------------  -----  --------  --------  --------  --------  -----------  ----------------------------
+     50.4          1113242     24   46385.1   44592.0      1536    133951      46125.3  [CUDA memcpy Device-to-Host]
+     49.0          1082583     36   30071.8   22816.0       736     82911      29323.1  [CUDA memcpy Host-to-Device]
+      0.6            12256     12    1021.3     960.0       736      1248        173.9  [CUDA memset]               
+
+Processing [/scratch/11832/el_mikster/rt-results/final-profile-1176636/profile/nsys_bench_1m_s1.sqlite] with [/home1/apps/nvidia/Linux_aarch64/26.9/profilers/13.3/Nsight_Systems/target-linux-sbsa-armv8/reports/cuda_api_sum.py]... 
+
+ ** CUDA API Summary (cuda_api_sum):
+
+ Time (%)  Total Time (ns)  Num Calls  Avg (ns)   Med (ns)  Min (ns)  Max (ns)   StdDev (ns)           Name          
+ --------  ---------------  ---------  ---------  --------  --------  ---------  -----------  -----------------------
+     67.6        125494859         49  2561119.6   50080.0      3488  123014972   17566253.1  cudaFree               
+     27.3         50730193         85   596825.8    1536.0       704    7465583    1519151.4  cudaDeviceSynchronize  
+      2.7          5051838         48   105246.6   78543.0      3520    1482647     211271.6  cudaMalloc             
+      1.7          3079983         60    51333.1   43792.0      6016     251998      47481.4  cudaMemcpy             
+      0.5           875835         12    72986.3   17968.0      5280     692123     195291.8  cudaLaunchKernel       
+      0.1           202367          1   202367.0  202367.0    202367     202367          0.0  cuLibraryLoadData      
+      0.0            88959         24     3706.6    2992.0      1632       8256       1990.7  cudaEventRecord        
+      0.0            78718         12     6559.8    6496.0      2432      12896       3634.5  cudaMemset             
+      0.0            39392         24     1641.3     736.0       352      10400       2179.9  cudaEventCreate        
+      0.0            28896         12     2408.0    2096.0       704       6016       1720.7  cudaEventSynchronize   
+      0.0            20192         24      841.3     512.0       288       2208        686.0  cudaEventDestroy       
+      0.0             4704          1     4704.0    4704.0      4704       4704          0.0  cudaGetDeviceProperties
+      0.0             4480         12      373.3     336.0       128        704        196.0  cuKernelGetName        
+      0.0             1472          1     1472.0    1472.0      1472       1472          0.0  cuModuleGetLoadingMode 
+      0.0              800          1      800.0     800.0       800        800          0.0  cuLibraryGetKernel     
+
