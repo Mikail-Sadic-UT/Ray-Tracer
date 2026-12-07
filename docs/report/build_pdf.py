@@ -29,7 +29,7 @@ CSS = """
                  font: 7.5pt "DejaVu Sans"; color: #555; }
   @bottom-right { content: counter(page); font: 7.5pt "DejaVu Sans"; color: #555; }
 }
-html { font: 9.6pt/1.38 "DejaVu Serif"; color: #222; }
+html { font: 9.6pt/1.34 "DejaVu Serif"; color: #222; }
 h1, h2, h3 { font-family: "DejaVu Sans"; color: #143a5a; line-height: 1.2; }
 h1 { font-size: 23pt; margin: 0 0 4pt; }
 h2 { font-size: 15pt; margin: 14pt 0 6pt; padding-bottom: 2pt; border-bottom: 0.5pt solid #ddd; }
@@ -40,12 +40,14 @@ a { color: #1d5a8a; }
 code { font: 0.86em "DejaVu Sans Mono"; }
 blockquote { margin: 6pt 0 8pt; padding: 1pt 0 1pt 10pt; border-left: 2pt solid #9ab;
              color: #2a4a66; font-size: 0.95em; }
-img { display: block; margin: 6pt auto 2pt; max-width: 100%; }
+img { display: block; margin: 6pt auto 2pt; max-width: 100%; max-height: 3.6in; }
+img[src*="figure-1-"] { max-height: 2.6in; }
+img[src*="figure-4-"] { max-height: 2.0in; }
 p:has(img) { margin: 0; }
 table { border-collapse: collapse; width: 100%; margin: 4pt 0 8pt;
         font: 7.7pt/1.3 "DejaVu Sans"; break-inside: auto; }
 th { background: #e8edf2; text-align: left; font-weight: bold; }
-th, td { padding: 3pt 5pt; border-bottom: 0.5pt solid #ccc; vertical-align: top; }
+th, td { padding: 2pt 5pt; border-bottom: 0.5pt solid #ccc; vertical-align: top; }
 tr { break-inside: avoid; }
 ol { padding-left: 16pt; margin: 0 0 6pt; }
 li { margin-bottom: 2pt; }
