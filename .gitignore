@@ -1,0 +1,33 @@
+# Build
+build*/
+out/
+.cache/
+compile_commands.json
+
+# Generated data
+*.bin
+*.bin.gz
+scenes/generated/
+results/
+*.nsys-rep
+*.ncu-rep
+
+# Images (except small goldens)
+*.png
+*.pfm
+!scenes/golden/*.png
+!scenes/golden/*.pfm
+!docs/**/*.png
+
+# Editors / OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+
+# Python
+__pycache__/
+.venv/
+
+# Downloaded OBJ meshes and the scenes obj2bin writes from them (E6); see USER_GUIDE.md.
+scenes/meshes/

@@ -1,0 +1,242 @@
+{
+  "build": {
+    "cmake_flags": "CMAKE_BUILD_TYPE=Release RT_ENABLE_CUDA=ON RT_CUDA_ARCH=90 RT_ENABLE_EMBREE=OFF RT_ENABLE_OPTIX=OFF CMAKE_CXX_COMPILER=/opt/apps/gcc/13.2.0/bin/g++",
+    "commit": "fd4471f1665d9138616dbbeaa8846a5254317bba",
+    "dirty": false
+  },
+  "build_and_render": {
+    "max_ms": 4.346339,
+    "median_ms": 3.685896,
+    "median_run_index": 4,
+    "min_ms": 3.6538,
+    "runs": [
+      {
+        "components": {
+          "alloc": 0.315519,
+          "bounds": 0.115007,
+          "build": 1.340759,
+          "convert": 0.0,
+          "download": 0.111199,
+          "layout": 0.876603,
+          "render": 1.480342,
+          "upload": 0.085599
+        },
+        "diagnostics": {
+          "render_kernel": 1.465343952178955
+        },
+        "total_ms": 4.346339,
+        "unattributed_ms": 0.021310999999999858
+      },
+      {
+        "components": {
+          "alloc": 0.31791800000000003,
+          "bounds": 0.122207,
+          "build": 1.048025,
+          "convert": 0.0,
+          "download": 0.110271,
+          "layout": 0.775419,
+          "render": 1.450583,
+          "upload": 0.082431
+        },
+        "diagnostics": {
+          "render_kernel": 1.4353280067443848
+        },
+        "total_ms": 3.927046,
+        "unattributed_ms": 0.020191999999999766
+      },
+      {
+        "components": {
+          "alloc": 0.33875,
+          "bounds": 0.079935,
+          "build": 0.891898,
+          "convert": 0.0,
+          "download": 0.111008,
+          "layout": 0.702908,
+          "render": 1.451606,
+          "upload": 0.080768
+        },
+        "diagnostics": {
+          "render_kernel": 1.4368000030517578
+        },
+        "total_ms": 3.677672,
+        "unattributed_ms": 0.02079899999999979
+      },
+      {
+        "components": {
+          "alloc": 0.320382,
+          "bounds": 0.081952,
+          "build": 0.906362,
+          "convert": 0.0,
+          "download": 0.110175,
+          "layout": 0.693019,
+          "render": 1.439223,
+          "upload": 0.082431
+        },
+        "diagnostics": {
+          "render_kernel": 1.4251199960708618
+        },
+        "total_ms": 3.6538,
+        "unattributed_ms": 0.020256000000000274
+      },
+      {
+        "components": {
+          "alloc": 0.324989,
+          "bounds": 0.077983,
+          "build": 0.909562,
+          "convert": 0.0,
+          "download": 0.109088,
+          "layout": 0.709628,
+          "render": 1.45391,
+          "upload": 0.08096
+        },
+        "diagnostics": {
+          "render_kernel": 1.4392000436782837
+        },
+        "total_ms": 3.685896,
+        "unattributed_ms": 0.019775999999999794
+      }
+    ],
+    "spread": 0.18788891493411655
+  },
+  "bvh_stats": {
+    "depth": 22,
+    "fallbacks": 0,
+    "leaves": 36278,
+    "nodes": 72555,
+    "sah_cost": 36.961912925407134
+  },
+  "config": {
+    "aovs": [],
+    "backend": "cuda",
+    "build_threads": 72,
+    "bvh": "lbvh",
+    "camera": {
+      "look_at": [
+        0.00039291382,
+        1.3997258,
+        -0.026145935
+      ],
+      "overridden": [
+        "width",
+        "height"
+      ],
+      "position": [
+        0.00039291382,
+        88.49739,
+        124.36219
+      ],
+      "up": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "vfov_deg": 45.0
+    },
+    "counters": false,
+    "height": 1080,
+    "max_leaf_size": 4,
+    "mem": {
+      "advice": "none",
+      "fresh_pages": null,
+      "geometry_reused": false,
+      "mode": "explicit",
+      "prefetch": false,
+      "realloc_per_prepare": true
+    },
+    "pipeline": "mega",
+    "query": "bvh",
+    "render_threads": 1,
+    "shade": "lit",
+    "width": 1920
+  },
+  "frame": {
+    "max_ms": 1.660469,
+    "median_ms": 1.5487899999999999,
+    "median_run_index": 0,
+    "min_ms": 1.541334,
+    "runs": [
+      {
+        "components": {
+          "download": 0.103071,
+          "render": 1.439831
+        },
+        "diagnostics": {
+          "render_kernel": 1.4293760061264038
+        },
+        "total_ms": 1.5487899999999999,
+        "unattributed_ms": 0.005887999999999893
+      },
+      {
+        "components": {
+          "download": 0.104415,
+          "render": 1.438071
+        },
+        "diagnostics": {
+          "render_kernel": 1.427839994430542
+        },
+        "total_ms": 1.54815,
+        "unattributed_ms": 0.005663999999999891
+      },
+      {
+        "components": {
+          "download": 0.103519,
+          "render": 1.433015
+        },
+        "diagnostics": {
+          "render_kernel": 1.4233920574188232
+        },
+        "total_ms": 1.541334,
+        "unattributed_ms": 0.0048000000000001375
+      },
+      {
+        "components": {
+          "download": 0.217182,
+          "render": 1.438263
+        },
+        "diagnostics": {
+          "render_kernel": 1.428928017616272
+        },
+        "total_ms": 1.660469,
+        "unattributed_ms": 0.005023999999999917
+      },
+      {
+        "components": {
+          "download": 0.19027,
+          "render": 1.457527
+        },
+        "diagnostics": {
+          "render_kernel": 1.4482239484786987
+        },
+        "total_ms": 1.652885,
+        "unattributed_ms": 0.005087999999999981
+      }
+    ],
+    "spread": 0.07692133859335352
+  },
+  "image": {
+    "path": "",
+    "rgb_hash": "0xb50f8f46b7597483"
+  },
+  "machine": {
+    "cpu_cores": 72,
+    "cpu_model": "Neoverse-V2",
+    "cuda_runtime": "13.3",
+    "driver": "615.71.09",
+    "gcc": "13.2.0",
+    "gpu_name": "NVIDIA GH200 120GB",
+    "gpu_uuid": "GPU-5f230854-8eb6-21b5-01e7-4213369f9d92",
+    "host": "c642-002.vista.tacc.utexas.edu",
+    "nvcc": "13.3.73",
+    "os": "Rocky Linux 9.8 (Blue Onyx)"
+  },
+  "scene": {
+    "generator_command": "rt_gen --layout uniform --primitives 100000 --seed 1 --out bench_100k_s1",
+    "hash": "0xbd57b96b2018047a",
+    "json": "/home1/11832/el_mikster/Ray-Tracer/scenes/generated/bench_100k_s1.json",
+    "num_lights": 1,
+    "num_primitives": 100000,
+    "num_spheres": 50072,
+    "num_triangles": 49928
+  },
+  "schema_version": 2
+}

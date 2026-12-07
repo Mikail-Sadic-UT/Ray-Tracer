@@ -1,8 +1,8 @@
 # Interfaces (shared contracts)
 
-**Status: v1.0, PROPOSED.** Sign-off at the team meeting (target **Oct 27**). After that, changes follow [Interface changes](#interface-changes).
+**Status: v1.0, FROZEN (Nov 22, post-G2).** This file is no longer edited for new work. Additions and changes are recorded in [INTERFACE_CHANGES.md](INTERFACE_CHANGES.md), which says which sections they touch; a section here gets only a short pointer to the entry. Sign-off was targeted for Oct 27; the contract has been in use since, and the freeze records it as accepted.
 
-This file is the contract that lets each member (and each member's agent) build a part independently and have the parts fit together. If something here turns out wrong during implementation, fix it through a small interface PR. Don't work around it locally.
+This file is the contract that lets each member (and each member's agent) build a part independently and have the parts fit together. If something here turns out wrong during implementation, fix it through a small interface PR. Don't work around it locally. Known gaps that don't need a change yet are tracked in [CONTRACT_NOTES.md](CONTRACT_NOTES.md).
 Signatures are sketches. Field order, sizes, and the stated rules are what matter.
 
 | Contract | Owner | Consumers |
@@ -25,7 +25,7 @@ General rules:
 - `float` for all scene data and ordinary arithmetic in shared render code, including the CPU reference. **One narrow exception:** the watertight triangle test's `double` fallback when an edge function is exactly zero (see [section 5](#frozen-rules)). It runs identically on CPU and GPU, and fires rarely (on exact edge and vertex hits). No other `double` in render code.
 - No `-ffast-math` / `--use_fast_math` anywhere (NaN comparisons below depend on IEEE semantics).
 - **Header-inline device code.** Every `RT_HOSTDEV` function lives inline in a header (`RT_INLINE`), so each `.cu` and `.cpp` translation unit compiles its own copy. No relocatable device code (`-rdc`) and no device linking. `.cpp` files hold host-only code (parsing, IO, builders).
-- FMA contraction differs between compilers, so CPU and GPU outputs differ slightly. Comparison rules are in [BENCHMARKING.md](BENCHMARKING.md#quality-protocol).
+- No floating-point contraction: all project code is compiled with `-ffp-contract=off` and nvcc `--fmad=false` ([BUILD.md](BUILD.md#compiler-flags)), because GCC and nvcc fuse multiply-adds in different places. Write an explicit `fmaf()` where a fused result is wanted. CPU and GPU outputs can still differ slightly (for example, host and device `tanf` can differ by an ulp), so comparisons follow [BENCHMARKING.md](BENCHMARKING.md#quality-protocol).
 
 ## 0. Code conventions
 
@@ -41,7 +41,7 @@ These are the mundane choices that four independently written modules must share
 | Types | `PascalCase`. Exceptions kept from the math library: `vec3`, `color` | `BvhNode`, `PixelResult` |
 | Functions, variables, members | `snake_case` | `traverse_closest`, `num_spheres` |
 | Enums | `enum class` by default. Flag sets that are stored in files or bit-ORed (`MaterialFlags`, `LightType`, `AovFlags`) stay plain `enum : uint32_t` | `BvhMethod::LBVH` |
-| Files | `snake_case`. `.hpp` headers, `.cpp` host sources, `.cu` CUDA sources (only in `src/gpu/`, `src/optix/`, `apps/hello_cuda/`) | `device_scene.cu` |
+| Files | `snake_case`. `.hpp` headers, `.cpp` host sources, `.cu` CUDA sources (only in `src/gpu/`, `src/optix/`, `apps/hello_cuda/`, and CUDA-only test targets in `tests/`) | `device_scene.cu` |
 | Header guard | `#pragma once` | |
 | Integers | `<cstdint>` fixed-width types in shared structs (`uint32_t`, `uint64_t`); `size_t` for host container sizes | |
 
@@ -124,10 +124,10 @@ Each module's `CMakeLists.txt` is owned by its module owner and only defines tha
 
 ### Errors and logging
 
-- **Host code** reports errors by throwing `rt::Error` (derives from `std::runtime_error`, in `core/error.hpp`). The message names what failed, e.g. `"scene_io: triangles[42].material_id = 7 >= num_materials 3"`.
+- **Host code** reports errors by throwing `rt::Error` (derives from `std::runtime_error`, in `core/error.hpp`). The message names what failed, e.g. `"scene_io: triangles[42].material: = 7 >= num_materials 3"`. Field paths use the JSON key names. Errors from `load_scene` insert the file path after the prefix, once.
 - **CUDA calls** are wrapped in `RT_CUDA_CHECK(expr)`, which throws `rt::Error` with the file, line, and `cudaGetErrorString`.
 - **Device code** never throws or prints. Runtime problems (stack overflow) set a device flag that the backend checks after `render` and turns into `rt::Error`.
-- **Apps** catch `rt::Error` (and `std::exception`) in `main`, print `error: <message>` to stderr, and exit with code 1.
+- **Apps** catch `rt::Error` (and `std::exception`) in `main`, print `error: <message>` to stderr, and exit with code 1. Command-line usage errors are reported by CLI11 (`CLI11_PARSE`) with its own message and non-zero exit code, and `--help` exits 0. Scripts check for a non-zero exit, never for exactly 1.
 - **Output streams:** human-readable progress and warnings go to stderr. Results go only to files (`--results`), so stdout stays clean.
 
 ### Other shared rules
@@ -164,6 +164,8 @@ constexpr float RT_EPS    = 5.9604645e-8f;                      // 2^-24
 constexpr float RT_GAMMA3 = (3 * RT_EPS) / (1 - 3 * RT_EPS);    // PBRT gamma(3)
 ```
 
+> Changed: `AABB::empty()` was added and the two constants moved to `math.hpp`; see IC3 in [INTERFACE_CHANGES.md](INTERFACE_CHANGES.md).
+
 ### Ray-box slab test (frozen)
 
 `inv_dir = 1.0f / dir` per component, computed once per ray. A zero component gives `+inf` for `+0` and `-inf` for `-0`. When the origin lies exactly on a slab plane, `0 * ±inf = NaN`.
@@ -171,17 +173,25 @@ constexpr float RT_GAMMA3 = (3 * RT_EPS) / (1 - 3 * RT_EPS);    // PBRT gamma(3)
 Near and far planes are chosen **from the sign of `inv_dir` before multiplying**, never by comparing the products. Comparing products fails when one of them is NaN. For example, with box `[0,1]³`, origin `(0, 0.5, 0.5)`, and direction `(-0.0, 1, 0)`, comparing gives `tn = NaN`, `tf = -inf`, no swap, and a false miss. Selecting by sign gives `tn = -inf`, `tf = NaN`: the NaN comparisons leave the interval unchanged, and the ray correctly hits. Boxes are closed (boundary inclusive).
 
 ```cpp
-struct RayPrecomp { vec3 inv_d; int neg[3]; };   // neg[a] = (inv_d[a] < 0), computed once per ray
+struct RayPrecomp { vec3 inv_d; int neg[3]; int div_mask; };  // computed once per ray
 
 RT_INLINE RayPrecomp precompute(const Ray& r) {
   RayPrecomp p;
   p.inv_d = vec3{1.0f / r.dir.x, 1.0f / r.dir.y, 1.0f / r.dir.z};
-  for (int a = 0; a < 3; ++a) p.neg[a] = p.inv_d[a] < 0.0f;   // -0 dir -> -inf -> neg = 1
+  p.div_mask = 0;
+  for (int a = 0; a < 3; ++a) {
+    p.neg[a] = p.inv_d[a] < 0.0f;                            // -0 dir -> -inf -> neg = 1
+    if (r.dir[a] != 0.0f && fabsf(r.dir[a]) < FLT_MIN) {     // nonzero subnormal
+      p.div_mask |= 1 << a;
+      p.inv_d[a] = r.dir[a];                                 // that axis divides instead
+    }
+  }
   return p;
 }
 
 RT_INLINE bool intersect_aabb(const AABB& b, const vec3& o, const RayPrecomp& p,
                               float t_lo, float t_hi, float& t_enter) {
+  if (p.div_mask) return intersect_aabb_div(b, o, p, t_lo, t_hi, t_enter);  // see below
   float t0 = t_lo, t1 = t_hi;
   for (int a = 0; a < 3; ++a) {
     const float near_plane = p.neg[a] ? b.hi[a] : b.lo[a];
@@ -197,6 +207,11 @@ RT_INLINE bool intersect_aabb(const AABB& b, const vec3& o, const RayPrecomp& p,
   return true;
 }
 ```
+
+**Subnormal direction components.** A nonzero component with `|d| ≤ 2^-128` has a reciprocal that overflows to `±inf`, so the axis would look parallel, and a ray that enters the box could miss it. `precompute` flags every nonzero subnormal component (`|d| < FLT_MIN`, which leaves a margin below the overflow threshold) in `div_mask` and stores `d` in place of the reciprocal. For such rays, `intersect_aabb_div` runs the same loop, but flagged axes compute `(plane - o[a]) / d`. A single correctly rounded division has less error than the reciprocal and product, so the far-bound widening still covers it. A quotient that overflows means the true distance exceeds `FLT_MAX`, so `±inf` is the correct result. The fast path for every other ray is unchanged, and the check depends only on the ray. Everything stays `float`.
+
+- Compute the flag from `|d|`, never from `inv_d` (for example `inv_d > FLT_MAX`): GCC 13's range analysis miscompiles code guarded that way at `-O2` and above (#30).
+- Precondition: box, origin, and direction are finite, with coordinates within the scene bound in [section 2](#valid-input-checked-at-load), so `plane - o[a]` can't overflow. Device code relies on IEEE subnormals, which holds because fast-math is forbidden (nvcc keeps denormals and IEEE division by default).
 
 Why it works for a zero component on axis `a` (finite origin, non-empty box):
 
@@ -214,6 +229,8 @@ Required tests (CI):
 - Ray starting inside → hit with `t_enter = t_lo`.
 - Box entirely behind the origin → miss.
 - Non-axis-aligned rays agree with a double-precision reference on random boxes.
+- Subnormal direction components (#3): the issue reproduction; both signs on every axis; directions on both sides of the reciprocal-overflow threshold; two subnormal axes with overlapping and with disjoint intervals; a subnormal axis next to a parallel `±0` axis; and random subnormal directions against the double reference (no false misses).
+- Slab tests pass their inputs through an optimization barrier, so they test runtime code rather than constant-folded results.
 
 ## 2. Scene, image, and file formats
 
@@ -232,6 +249,10 @@ enum LightType : uint32_t { LIGHT_POINT = 0 /* Core */, LIGHT_DIRECTIONAL = 1 /*
 struct Light { uint32_t type; vec3 pos_or_dir; color intensity; float pad = 0.0f; };  // 32 B
 ```
 
+> Changed: `MAT_MIRROR` is no longer reserved, and materials take an optional `"mirror"` JSON key; see IC5 in [INTERFACE_CHANGES.md](INTERFACE_CHANGES.md).
+
+> Changed: `MAT_GLASS = 1u << 2` keeps its index of refraction in `shininess` (JSON `"glass"` and `"ior"` keys); see IC6 in [INTERFACE_CHANGES.md](INTERFACE_CHANGES.md).
+
 Every padding or reserved field is default-initialized to zero and written as zero in files. Hashes never read padding (see [Scene hash](#scene-hash)).
 
 Coordinates: right-handed, **Y-up**.
@@ -243,6 +264,7 @@ Coordinates: right-handed, **Y-up**.
 | Item | Requirement | Otherwise |
 |---|---|---|
 | All coordinates, radii, colors, intensities, `ambient`, `shininess` | Finite (no NaN/Inf) | Reject |
+| Sphere centers and radii, triangle vertices, light positions, camera `position` and `look_at` | Every component `|x| ≤ 1e18` (`RT_MAX_COORD` in `core/aabb.hpp`), so the slab test's `plane - origin` can't overflow ([section 1](#ray-box-slab-test-frozen)). The camera part is in `validate_camera`, so it also holds after CLI overrides | Reject |
 | Sphere `radius` | `> 0` | Reject |
 | Triangle vertices | Finite. Degenerate (zero-area) triangles are allowed and never hit. | Allowed |
 | `material_id` | `< num_materials`. At least one material if any primitive exists. | Reject |
@@ -257,6 +279,8 @@ Coordinates: right-handed, **Y-up**.
 | Primitive count | `num_spheres + num_triangles < 2^31` (PrimRef index bits) | Reject |
 
 CLI camera overrides are validated by the same rules after they are applied.
+
+> Changed: directional lights are accepted in every build, with a `"direction"` JSON key; see IC4 in [INTERFACE_CHANGES.md](INTERFACE_CHANGES.md).
 
 ### Owning storage vs views
 
@@ -311,7 +335,7 @@ struct Image {                          // host, owned by the caller
 };
 ```
 
-`render()` resizes the `Image` to the prepared resolution. PNG output clamps to [0,1] and sRGB-encodes. PFM output stores the linear unclamped values.
+`render()` resizes the `Image` to the prepared resolution. PNG output clamps to [0,1] and sRGB-encodes, and rejects non-finite samples with `rt::Error`. PFM output stores the linear unclamped values, including NaN and Inf, so `rt_compare` can report them. `rt_render` writes the PFM and AOV files before the PNG, so an image with non-finite pixels still leaves the files needed to diagnose it.
 
 ### AOV semantics
 
@@ -401,7 +425,7 @@ Readers reject a wrong magic, an unknown version, truncated files, and a hash mi
 
 64-bit FNV-1a over a **canonical field-by-field encoding**, never raw struct bytes:
 
-- Each `uint32_t` is fed as 4 little-endian bytes. Each `float` is fed as the 4 little-endian bytes of its IEEE bit pattern. Padding and reserved fields are skipped.
+- Each `uint32_t` is fed as 4 little-endian bytes, and each `uint64_t` (the `content_hash` that starts the scene hash) as 8 little-endian bytes. Each `float` is fed as the 4 little-endian bytes of its IEEE bit pattern. Padding and reserved fields are skipped.
 - `content_hash` (in `.bin`): `num_spheres`, `num_triangles`, then every sphere `(center.xyz, radius, material_id)`, then every triangle `(v0.xyz, v1.xyz, v2.xyz, material_id)`.
 - `SceneHost::hash` (scene hash): `content_hash`, then counts and fields of materials `(albedo.rgb, ks.rgb, shininess, flags)`, lights `(type, pos_or_dir.xyz, intensity.rgb)`, `background.rgb`, `ambient`.
 - The **camera is excluded** from the scene hash. CLI overrides change only the camera, so the scene hash stays the same. Results record the **effective camera** (after overrides) in full under `config.camera`, along with the effective resolution.
@@ -460,7 +484,7 @@ constexpr int RT_FALLBACK_DEPTH = 32;  // see depth cap
 struct Bvh {                   // host, owning
   std::vector<BvhNode> nodes;  // nodes[0] = root; empty if the scene is empty
   std::vector<PrimRef> prim_refs;
-  BvhStats stats;              // nodes, leaves, depth, fallbacks, sah_cost
+  BvhStats stats;              // nodes, leaves, depth, fallbacks, sah_cost, max_leaf_size (the build parameter, so the validator can check leaves)
 };
 struct BvhView { const BvhNode* nodes; const PrimRef* prim_refs; uint32_t num_nodes; };
 ```
@@ -548,6 +572,14 @@ RT_INLINE Ray camera_ray(const Camera&, uint32_t px, uint32_t py);   // defined 
 
 `camera_ray` is called from device code, so it lives inline in `src/camera/camera.hpp`. `camera.cpp` holds only host code: JSON parsing, CLI overrides, and validation.
 
+Host-only camera IO is declared in `src/camera/camera_io.hpp`. `scene_io` calls it, and apps call `validate_camera` again after applying CLI overrides:
+
+```cpp
+Camera         parse_camera(const nlohmann::json&);   // all fields required, no defaults, no validation
+nlohmann::json camera_to_json(const Camera&);         // inverse of parse_camera
+void           validate_camera(const Camera&);        // §2 camera + resolution rules; up-parallel check in double
+```
+
 - Pixel `(px, py)`, with `py = 0` the top row, maps to a ray through the pixel center `(px + 0.5, py + 0.5)`.
 - `dir` is normalized, `tmin = 0`, `tmax = +inf`. Because `dir` is normalized, `t` is a distance.
 - `aspect = width / height`. Basis: `w = normalize(position - look_at)`, `u = normalize(cross(up, w))`, `v = cross(w, u)`.
@@ -627,6 +659,8 @@ struct BruteQuery {               // Core: --bvh none (first image, tests). Loop
 //   OptixQuery  (device only, used inside raygen): optixTrace with closest-hit / terminate-on-first-hit
 ```
 
+> Changed: `BvhQuery` has a third member, `uint32_t* overflow = nullptr`, forwarded to `traverse_*`; see IC2 in [INTERFACE_CHANGES.md](INTERFACE_CHANGES.md).
+
 - An empty BVH stays an empty scene (`num_nodes == 0` → miss). Brute force is a different query type, not a special BVH.
 - `BvhQuery` and `BruteQuery` follow every frozen rule in [section 5](#5-intersection-and-traversal), so they return identical hits.
 - External queries (Embree, OptiX) honor the open interval but may break exact-distance ties differently. Those cases show up as edge `prim_id` mismatches in `rt_compare`, which is acceptable in the best-possible tier.
@@ -691,6 +725,12 @@ Core: `contrib_i = albedo * max(0, dot(ng, l)) * I_i / d2`.
 
 Extension (`MAT_SPECULAR`): adds `ks * max(0, dot(ng, h))^shininess * I_i / d2`, where `h = normalize(l + wo)`.
 
+> Changed: implemented in every build, with the power computed by `spec_pow`, not `powf`; see IC4 in [INTERFACE_CHANGES.md](INTERFACE_CHANGES.md).
+
+> Changed: `MAT_MIRROR` is defined and `shade_hit` adds bounded mirror reflections after the direct light; see IC5 in [INTERFACE_CHANGES.md](INTERFACE_CHANGES.md).
+
+> Changed: glass (`MAT_GLASS`) adds Fresnel-weighted reflection and refraction with absorption, sharing the bounce limit with mirrors; see IC6 in [INTERFACE_CHANGES.md](INTERFACE_CHANGES.md).
+
 ### Accumulation order (frozen)
 
 ```
@@ -701,6 +741,8 @@ hit:   rgb = albedo * ambient; prim_id = hit.prim; light_mask = 0
                rgb += contrib_i
                light_mask |= (1u << i)        // only when i < 32
 ```
+
+> Changed: in scenes with glass, a blocked shadow ray can still pass light tinted by the glass; see IC7 in [INTERFACE_CHANGES.md](INTERFACE_CHANGES.md).
 
 Every backend (CPU, megakernel, wavefront, Embree, OptiX) uses this exact order. The wavefront pipeline writes per-(pixel, light) contributions and occlusion flags to fixed slots. Its accumulate kernel then sums them in light order. **No floating-point atomics on color**, so repeated runs are bit-identical.
 
@@ -760,7 +802,11 @@ Owner: Arek. Definitions and protocol: [BENCHMARKING.md](BENCHMARKING.md#timing-
 | `render`, `download` | Frame | CPU backend has no `download` |
 | `write` | Excluded | PNG/PFM output |
 
-Components are host wall-clock intervals (`steady_clock`) with `cudaDeviceSynchronize` at stage boundaries. Kernel-only `cudaEvent` times are recorded as extra diagnostics (`render_kernel`). **Totals are measured directly with their own timer.** `unattributed = total − Σ components` is reported, not assumed to be zero.
+| Diagnostic | Phase | Notes |
+|---|---|---|
+| `render_kernel` | Frame (CUDA) | Kernel-only `cudaEvent` time. Overlaps `render`. CUDA backends only; omitted from `diagnostics` on the CPU backend, where `Timings::render_kernel` stays 0 |
+
+Components are host wall-clock intervals (`steady_clock`) with `cudaDeviceSynchronize` at stage boundaries. A diagnostic overlaps a component (`render_kernel` is part of the `render` interval), so it is reported in the run's `diagnostics` object, never in `components`, and is excluded from `unattributed` and from the totals. **Totals are measured directly with their own timer.** `unattributed = total − Σ components` is reported, not assumed to be zero.
 
 ### Results file (one JSON object per process)
 
@@ -781,10 +827,11 @@ Components are host wall-clock intervals (`steady_clock`) with `cudaDeviceSynchr
               "mem": { "mode": "explicit", "advice": "none", "prefetch": false, "realloc_per_prepare": true,
                        "geometry_reused": false, "fresh_pages": null } },
   "app": { "total_ms": 0.0, "components": {}, "unattributed_ms": 0.0 },
-  "build_and_render": { "runs": [ { "total_ms": 0.0, "components": {}, "unattributed_ms": 0.0 } ],
+  "build_and_render": { "runs": [ { "total_ms": 0.0, "components": {}, "diagnostics": {},
+                                    "unattributed_ms": 0.0 } ],
                         "median_ms": 0.0, "min_ms": 0.0, "max_ms": 0.0, "spread": 0.0,
                         "median_run_index": 0 },
-  "frame": { "runs": [ { "total_ms": 0.0, "components": {} } ],
+  "frame": { "runs": [ { "total_ms": 0.0, "components": {}, "diagnostics": {} } ],
              "median_ms": 0.0, "min_ms": 0.0, "max_ms": 0.0, "spread": 0.0 },
   "bvh_stats": { "nodes": 0, "leaves": 0, "depth": 0, "fallbacks": 0, "sah_cost": 0.0 },
   "image": { "path": "", "rgb_hash": "0x..." }
@@ -792,9 +839,11 @@ Components are host wall-clock intervals (`steady_clock`) with `cudaDeviceSynchr
 ```
 
 - `spread = (max − min) / median`.
+- `diagnostics` holds overlapping timing measurements in milliseconds, such as `render_kernel`. Its values are never summed with `components`. Workload diagnostics such as visible and hit fraction ([BENCHMARKING.md](BENCHMARKING.md#scene-families)) are not timings and don't go here. It is present in every run of `build_and_render` and `frame`, empty when the backend records none. `app` has no `diagnostics`; kernel time is measured only in prepared mode, in the `build_and_render` and `frame` runs.
 - `median_run_index` identifies the run whose components explain the median total. Medians of individual components are not summed.
 
 ## Interface changes
+> **Post-G2 (frozen):** new changes follow [INTERFACE_CHANGES.md](INTERFACE_CHANGES.md) instead of the multi-owner process below. The text below is kept as the original rule.
 
 1. One PR changes this file and the affected code together.
 2. Every owner whose code is affected approves it (see the owner table at the top). Pure clarifications need only the normal single review.

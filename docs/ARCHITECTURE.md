@@ -55,7 +55,7 @@ Definitions: [BENCHMARKING.md](BENCHMARKING.md#timing-quantities).
 | `camera` | Jett | Camera model and `camera_ray` | Core |
 | `bvh` | Jett | Bounds stage, median, LBVH, layout conversion, validator; SAH | Core; SAH Extension |
 | `trace` | Mikail | Intersection, closest/any-hit traversal, brute force | Core |
-| `shade` | Arek | Lambert, shadow rays, accumulation; Blinn-Phong | Core; Blinn-Phong Extension |
+| `shade` | Arek | Lambert, shadow rays, accumulation; Blinn-Phong; mirror reflections; glass | Core; Blinn-Phong Extension; mirrors and glass after G2 (IC5, IC6) |
 | `image` | Po | `Image`, PNG/PFM IO | Core |
 | `cpu` | Po | CPU backend | Core |
 | `gpu` | Mikail, Arek | `DeviceScene`, megakernel; memory modes; wavefront | Core; modes and wavefront Extension |
@@ -158,7 +158,9 @@ rt_render --scene s.json --backend cpu|cuda|embree|optix --bvh none|median|lbvh|
           --shade lit|normal --aov primid,lightmask --out img.png --pfm img.pfm --results r.json
 ```
 
-`--bvh none` uses brute force (testing only). Camera overrides (Jett) are set in C3: `--cam-pos`, `--cam-look`, `--cam-vfov`.
+`--bvh none` uses brute force (testing only). Camera overrides (Jett) are set in C3: `--cam-pos`, `--cam-look`, `--cam-vfov`. `--max-leaf-size` (default 4) sets `BvhParams::max_leaf_size`.
+
+Implemented so far (#47): `--scene`, `--backend cpu`, `--bvh`, `--max-leaf-size`, `--build-threads`, `--render-threads`, `--width`, `--height`, the camera overrides, `--shade lit|normal` (lit since #53), `--aov`, `--pfm`, `--out`, and `--mode app|prepared`, `--runs`, `--results` (#56). Defaults: `--backend cpu --bvh median --shade lit --mode app --runs 5`, 1 thread each. `--mode app` runs one pass and records T_app; `--mode prepared` records T_br and T_frame (1 warm-up, then `--runs` runs each); `--runs` is rejected in app mode. Images and the results file are written after timing. `--backend cuda` and `--pipeline mega` landed with C10; `--pipeline wavefront` (E5) is rejected. The `--mem` options come with E1. After G2: `--lights N` (N copies of light 0 on a ring, 1/N intensity each; the light-count sweep) and `--orbit N --frames DIR` (one preparation, N frames around the camera target, written as PNGs; reports T_frame over the path; `scripts/make_video.sh` encodes them).
 
 | App | Owner | Purpose |
 |---|---|---|
@@ -166,7 +168,7 @@ rt_render --scene s.json --backend cpu|cuda|embree|optix --bvh none|median|lbvh|
 | `rt_gen` | Po | Seeded generator |
 | `rt_compare` | Po | Image and AOV comparison |
 | `scene_dump` | Po | Print a parsed scene and its hash |
-| `obj2bin` | Jett | OBJ/MTL → `.bin` (Extension E6) |
+| `obj2bin` | Mikail | OBJ mesh + template scene → `.json` + `.bin` (Extension E6; `.mtl` ignored) |
 
 ## References
 

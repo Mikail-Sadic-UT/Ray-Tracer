@@ -1,6 +1,6 @@
 # Recommended Repo Skeleton
 
-**Recommendation only. Nothing here exists yet.** Mikail creates the skeleton in task C1 ([ROADMAP.md](ROADMAP.md#c1-skeleton-build-ci-vista-verification)). File names below are suggestions; owners can adjust within their directories.
+**Partly built in task C1** ([ROADMAP.md](ROADMAP.md#c1-skeleton-build-ci-vista-verification)): the root and `cmake/` build files, `src/CMakeLists.txt` (`rt_core`), `tests/CMakeLists.txt`, `apps/hello_cuda/`, `.clang-format`, `.gitignore`, and `.github/`. The rest of the tree is a recommendation; file names are suggestions, and owners can adjust within their directories. Each module owner adds `src/<module>/CMakeLists.txt` defining only their target; `src/CMakeLists.txt` picks it up automatically.
 
 ## Directory tree
 
@@ -14,14 +14,15 @@
 │   ├── workflows/ci.yml
 │   └── pull_request_template.md
 ├── src/
-│   ├── core/       (Arek)      hostdev.hpp  math.hpp  ray.hpp  aabb.hpp  color.hpp  error.hpp
-│   ├── scene/      (Po)        scene.hpp (Scene view)  scene_host.hpp  scene_io.cpp  binary_format.hpp  hash.hpp
-│   │                           generator.cpp  pcg32.hpp      # generator.cpp + hash: -ffp-contract=off
-│   ├── camera/     (Jett)      camera.hpp (inline camera_ray, device-usable)  camera.cpp (host only: parsing, overrides)
+│   ├── core/       (Arek)      hostdev.hpp  math.hpp (vec3, color)  ray.hpp  aabb.hpp  error.hpp
+│   ├── scene/      (Po)        scene.hpp (Scene view)  scene_host.hpp  scene_io.hpp  scene_io.cpp  json_helpers.hpp
+│   │                           binary_format.hpp  hash.hpp  hash.cpp  generator.cpp  pcg32.hpp  obj_io.hpp/.cpp (OBJ for obj2bin)
+│   │                           # generator.cpp + hash: -ffp-contract=off (now project-wide)
+│   ├── camera/     (Jett)      camera.hpp (inline camera_ray, device-usable)  camera_io.hpp  camera.cpp (host only: parsing, overrides)  camera_path.hpp/.cpp (waypoint paths, `rt_render --path`)
 │   ├── bvh/        (Jett)      bvh_types.hpp  bvh.hpp  bounds.cpp  build_median.cpp  build_lbvh.cpp  layout.cpp  build_sah.cpp  validate.cpp
 │   │                           morton.hpp  radix_sort.hpp
-│   ├── trace/      (Mikail)    intersect.hpp  traverse.hpp  brute.hpp
-│   ├── shade/      (Arek)      shade.hpp  lights.hpp  offset.hpp
+│   ├── trace/      (Mikail)    hit.hpp  intersect.hpp  traverse.hpp  brute.hpp
+│   ├── shade/      (Arek)      shading.hpp  render_pixel.hpp  shade.hpp  lights.hpp  offset.hpp
 │   ├── cpu/        (Po)        cpu_backend.hpp  cpu_backend.cpp
 │   ├── gpu/        (Mikail, Arek)
 │   │   ├── device_scene.hpp   device_scene.cu      # DeviceScene, memory modes
@@ -30,8 +31,8 @@
 │   │   └── wavefront/          queues.hpp  trace_kernels.cu (Mikail)  shade_kernels.cu  accumulate.cu (Arek)
 │   ├── embree/     (Po)        embree_backend.hpp  embree_backend.cpp
 │   ├── optix/      (Mikail)    optix_backend.hpp  optix_backend.cpp  programs.cu
-│   ├── bench/      (Arek)      timings.hpp  timer.hpp  gpu_timer.hpp  results.hpp  results.cpp  machine_info.cpp
-│   ├── image/      (Po)        image.hpp  write_png.cpp  write_pfm.cpp  read_pfm.cpp
+│   ├── bench/      (Arek)      timings.hpp  timer.hpp  stats.hpp  harness.hpp  gpu_timer.hpp  results.hpp  machine_info.hpp  (+ .cpp)
+│   ├── image/      (Po)        image.hpp  image_io.hpp  image_io.cpp  io_helpers.hpp  write_png.cpp
 │   └── backend.hpp             # Backend interface
 ├── apps/
 │   ├── rt_render/  main.cpp
@@ -44,12 +45,18 @@
 │   └── oracle/                 # independent checks: double-precision intersection (Arek), shading expected values (Jett)
 ├── scenes/
 │   ├── known/                  # Small hand-written inline JSON scenes
+│   ├── extra/                  # Extra benchmark scenes in git (showcase.json, from scripts/bench/make_showcase.py; balls.json, from make_balls.py)
 │   ├── golden/                 # Small golden PFM + .u32img files, compared with normal tolerances
+│   ├── templates/              # Template scenes for obj2bin (mesh_stage.json; mesh_solo.json: no sample balls, fill light, 4K camera)
+│   ├── meshes/                 # Downloaded OBJ meshes and their obj2bin scenes (gitignored)
 │   └── manifest.json           # Benchmark scenes: rt_gen command, generator environment, hashes (files themselves not committed)
 ├── scripts/
 │   ├── ci/                     # golden_check.sh, regen_goldens.sh
 │   ├── fetch_scenes.sh         # download a scene set from the release archive and verify hashes
-│   ├── tacc/                   # modules.sh, sbatch templates, sweep generators
+│   ├── make_video.sh           # rt_render --orbit / --path frames encoded as an MP4 (ffmpeg)
+│   ├── glb2obj.py              # glb model -> OBJ for obj2bin (stdlib only)
+│   ├── bake_glb.py             # glb base-color textures -> flat palette materials + a scene (Pillow, numpy)
+│   ├── tacc/                   # env.sh, build_vista.sh, sweep.py, sweep.sbatch, verify.sh, profile.sh, ratios.py, extra.py, node_hours.sh
 │   ├── plot/                   # matplotlib scripts
 │   └── blender/                # export_scene.py
 └── docs/
@@ -60,7 +67,7 @@
 ## Root CMakeLists outline
 
 ```cmake
-cmake_minimum_required(VERSION 3.24)
+cmake_minimum_required(VERSION 3.28)
 project(HybridRayTracer LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
@@ -77,7 +84,7 @@ find_package(OpenMP REQUIRED)
 
 # CPU flags: no fast-math anywhere
 if(CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64|arm64")
-  set(RT_CPU_FLAGS -O3 -mcpu=native)   # verify on Vista
+  set(RT_CPU_FLAGS -O3 -mcpu=native)   # GCC 13.2.0 on Vista accepts it
 else()
   set(RT_CPU_FLAGS -O3 -march=native)
 endif()
@@ -228,7 +235,7 @@ jobs:
 
 ## sbatch template
 
-`scripts/tacc/run_gh.sbatch` (queue names, limits, and module versions: **verify on Vista**):
+**Superseded by `scripts/tacc/sweep.sbatch` and `sweep.py` (C12; usage in [BENCHMARKING.md](BENCHMARKING.md#sweeps)).** The original outline is kept below for reference. Queue names `gh-dev` and `gh` and the module versions were checked on Oct 28; **verify on Vista** the time limits and the allocation name:
 
 ```bash
 #!/bin/bash
@@ -241,7 +248,7 @@ jobs:
 #SBATCH -A <allocation>
 
 module reset
-module load gcc/13.2.0 cuda
+module load gcc/13.2.0 cuda/13.3
 
 export OMP_PROC_BIND=close
 export OMP_PLACES=cores
