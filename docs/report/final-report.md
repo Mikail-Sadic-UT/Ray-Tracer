@@ -12,7 +12,7 @@ The proposal set the following target [1].
 
 > On the largest agreed benchmark scene, we target ~10x faster completion using multiple main-processor cores than one, then ~2x faster with the graphics processor than the fastest tested multicore version: a goal of ~20x overall.
 
-**Performance target met.** On a Vista Grace Hopper node, the 1M scene at 1920 × 1080 took 2,312.0 ms on one CPU core, 40.8 ms on the best multicore CPU, and 14.8 ms with CUDA and 72 CPU build threads. That gives **56.7×, 2.76×, and 157×**, respectively (five interleaved rounds, `fd4471f`) [2]. A prepared GPU frame was 7.68× faster than the best CPU frame. The CPU won for a fresh process because CUDA startup cost more than the GPU saved. CPU tree preparation limits the build-and-render gain.
+**Performance target met.** On a Vista Grace Hopper node, the 1M scene at 1920 × 1080 took 2,312.0 ms on one CPU core, 40.8 ms on the best multicore CPU, and 14.8 ms with CUDA and 72 CPU build threads. That gives **56.7×, 2.76×, and 157×**, respectively (five interleaved rounds, `fd4471f`) [2]. A prepared GPU frame was 7.68× faster than the best CPU frame. The CPU won for a fresh process because CUDA startup cost more than the GPU saved. CPU tree preparation limits the build-and-render gain. Over a 240-frame camera path through a 2.1M-triangle house, which prepares the scene once, CUDA finished 7.0× faster than 72 CPU threads at 1080p and 9.2× faster at 4K (one pass per backend, before kernel tuning, §4.4).
 
 **Quality target met.** Reviewers saw no visible differences in the original CPU and GPU PNGs. The automated checks also found byte-for-byte agreement on the verified scenes.
 
@@ -44,7 +44,7 @@ We kept a serial median BVH as the builder baseline and chose LBVH for its faste
 
 | Concurrency check | Machine and input | Result |
 |---|---|---|
-| ThreadSanitizer with Archer | Local i9-13980HX, WSL2, Clang and LLVM OpenMP 18.1.3, `9626598`. One lit CPU LBVH render each of `bench_10k_s1` and `bench_100k_s1` at 640 × 480, with four build and four render threads. | Archer confirmed that it supplied OpenMP synchronization semantics. Both runs completed with no race reports. Process-local ASLR was disabled so TSan could start. Archer needs Clang with LLVM OpenMP, while the Vista build uses GCC and libgomp, so we ran it on the laptop. |
+| ThreadSanitizer with Archer | Local i9-13980HX, WSL2, Clang and LLVM OpenMP 18.1.3, `9626598`. One lit CPU LBVH render each of `bench_10k_s1` and `bench_100k_s1` at 640 × 480, with four build and four render threads. | Archer confirmed that it supplied OpenMP synchronization semantics. Both runs completed with no race reports. Process-local ASLR was disabled so TSan could start. We ran both sanitizers locally to avoid waiting for Vista node time. |
 | Compute Sanitizer 2026.2.1 memcheck | Local RTX 4070 Laptop GPU, driver 621.40, Release `sm_89`, clean `9626598`. One lit CUDA LBVH render each of `known_showcase` at 640 × 480 and `bench_10k_s1` at 1920 × 1080, with four build threads and both diagnostic buffers. | Zero reported errors on both runs. |
 | Compute Sanitizer racecheck | Lit CUDA megakernel | No CUDA shared-memory arrays or cross-thread cooperation. The shared overflow flag is in global memory and updated atomically. |
 
